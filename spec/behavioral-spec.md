@@ -642,3 +642,152 @@ TDD-Writer が仕様だけからテストを書いた際、戻り値の形が仕
 | 035b | 未着手（登録 RPC・同意送信 RPC・取得主体と通知文の版の列・画面） | 9 |
 | 036〜040 | 未着手 | 9 |
 | 041〜045 | 未着手 | 10 |
+
+---
+
+# 追補 v3.0 — Sprint 11〜12: グループウェア機能（申請・承認、設備と装備、文書、予定）
+
+**作成:** Planner (#03)　**作成日:** 2026-12-02　**状態:** v3.0 草案。**未審査・未承認**（④ Spec-Validator の審査と RYUGEN の承認を待つ。承認まで ③ TDD-Writer 以降は起動しない。✅ は付けない）。
+**経緯:** RYUGEN が J-MOTTO（中小企業向けクラウド・グループウェア）を参考に、同等の機能を MAMOR-AI に組み込むと決定（2026-12-02）。必要な機能として、汎用の申請・承認／設備・車両・装備の予約と貸与／文書管理／個人の予定共有・会議予定の 4 つを選択した。勤怠・給与明細・掲示板は対象外（掲示板は既存のお知らせ、勤怠・給与は別の計画）。
+**方針:** 外部のグループウェアにはデータを置かない。1 つのシステムで運用し、紙と Excel をなくす。既存の有休申請（0402）・講習会申込・お知らせは動作を変えない（汎用の申請へ移すかは OQ-24）。
+
+## 用語（追補）
+- **申請書式**: 申請の種類ごとの入力項目と承認経路の定義。**申請**: 書式に基づいて利用者が出す 1 件の依頼。
+- **承認経路**: 申請を決める人の順序（1〜5 段）。各段は役割（ロール）または指定の利用者。
+- **設備**: 予約の対象（車両・会議室・備品）。**装備**: 個人へ貸与する物（制服・無線機・ライト・ヘルメットなど）。
+- **予約**: 設備を使う時間帯の確保。**貸与**: 装備を人に渡して返却までを管理する記録。
+- **時間帯**: 開始を含み終了を含まない半開区間 [開始, 終了)。終了が開始以前のものは不正（REQ-031 と同じ扱い）。日時はすべて日本時間で扱う。
+
+## スプリント計画（追補 v3.0）
+| Sprint | テーマ | REQ | 状態 |
+|---|---|---|---|
+| 11 | 申請・承認、設備の予約、装備の貸与、グループウェアの権限 | 046〜049、055 | 未着手（Sprint 9 完了後） |
+| 12 | 文書管理（フォルダ・権限・版・操作記録）、予定の共有、今日やること統合 | 050〜054 | 未着手 |
+
+**入口の条件（Sprint 11）:** Sprint 9 の入口ゲート (a)〜(h) を満たし、REQ-040（権限の許可表が DB にある）と KR-6 の監査表（誰が・いつ・何を）が Sprint 9 で出来ていること。本追補の操作記録は、その監査表に追加する形で作る（別の仕組みを作らない）。マイグレーションは追加のみ（NFR-01）。
+
+## 要件定義（EARS形式）
+
+### REQ-046: 申請書式の作成と管理
+**EARS:** WHEN 本社の利用者が申請書式を作成または変更する THE システム SHALL 書式名、入力項目（種別は text・number・date・select・attachment、最大 10 項目、項目ごとに必須か否か）、承認経路（1〜5 段、各段の承認者は役割または指定の利用者）を保存し、変更のたびに版番号を 1 増やす。IF 承認経路のどれかの段の承認者が 0 人になる、または入力項目が 10 を超える THEN THE システム SHALL 保存を拒否し `form_invalid`（理由）を返す。WHILE 提出済みで未決の申請がある THE システム SHALL その申請を提出時の版の定義のまま処理する（書式の変更は影響しない）。書式は削除せず無効化のみとし、無効の書式では新規の提出を受け付けない。
+**Verification Type:** HAPPY_PATH / ERROR_HANDLING / DATA_PERSISTENCE　**リスク:** MEDIUM　**依存:** REQ-040、REQ-055　**Sprint:** 11
+**変更対象:** packages/input-core/src/groupware/form.ts（新規。検証は純粋関数）, supabase/migrations（`approval_forms`・`approval_form_versions`）, apps/desktop/src/features/forms/（新規）
+**状態:** 一覧の 3 状態（書式なし／1 件／100 件以上は 50 件ずつ）。入力項目の追加・削除・並べ替えができる。
+**テスト観点:** 項目 10 は可・11 は拒否 / 承認者 0 人の段 / 経路 5 段は可・6 段は拒否 / 版番号の加算 / 変更後も提出済みは旧版 / 無効化後の提出拒否 / 本社以外の作成・変更の拒否。
+**計測要件:** `approval_form_saved`（発火: 保存の DB 更新が成功した直後に 1 回 / プロパティ: form_id, version, action(create|update|disable)）/ 失敗: `approval_form_save_failed`(error_code=form_invalid|permission_denied)。PII 不含。KPI: 書式数、紙・Excel の申請書の廃止数。
+
+### REQ-047: 申請の提出と承認
+**EARS:** WHEN 利用者が有効な書式で申請を提出する THE システム SHALL 提出時の書式の版を固定し、必須項目の欠落がなければ承認経路の第 1 段へ回す。WHEN 現在の段の承認者が承認する THE システム SHALL 次の段へ進め、最終段の承認で状態を `approved` にする。WHEN 承認者が却下する THE システム SHALL 理由（1〜500 文字、空白のみは不可）を必須とし、状態を `rejected` にする。WHEN 承認者が差し戻す THE システム SHALL 理由を必須とし、申請者が修正して再提出すると第 1 段からやり直す。WHEN 申請者が最終決定の前に取り下げる THE システム SHALL 状態を `withdrawn` にする。IF 申請者本人が承認経路の自分の段の承認者である THEN THE システム SHALL その段を本人が承認することを拒否し `self_approval_forbidden` を返す（経路に本人しかいない段がある書式は、提出時に `self_approval_only` で拒否する）。IF 承認済み・却下・取り下げの申請に対して決定が来る THEN THE システム SHALL 拒否し `already_decided` を返す。決定の履歴（誰が・いつ・何を・理由）は追記のみとし、変更・削除できない。
+WHILE 段が未処理のまま 24 時間を超えている THE システム SHALL その段の承認者に再通知する（再通知は 24 時間ごとに 1 回、最大 3 回）。承認者は事前に代理人（期間つき、最長 30 日）を指定でき、代理人の決定には「代理」と元の承認者を記録する。**不在時の自動承認は行わない**（OQ-26）。
+**Verification Type:** HAPPY_PATH / ERROR_HANDLING / ROLE_ACCESS / DATA_PERSISTENCE　**リスク:** HIGH（労務・金銭に関わる決定。自己承認の抜けが不正につながる）　**依存:** REQ-046、REQ-040、REQ-055　**Sprint:** 11
+**変更対象:** supabase/migrations（`approval_requests`・`approval_steps`・`approval_decisions`、状態遷移は SECURITY DEFINER の RPC。直接の書き込みは不可）, packages/input-core/src/groupware/approval.ts, apps/desktop/src/features/approvals/、隊員アプリの申請タブ（既存の有給申請の隣）
+**3 状態:** 承認待ちの一覧は空（「承認待ちはありません」）／単数／大量（100 件は先頭 50 件＋件数）。
+**テスト観点:** 3 段の承認の順序（第 2 段は第 1 段の承認前に決定できない） / 自己承認の拒否と本人のみの段 / 却下・差し戻しの理由なし・空白のみ・501 文字 / 決定済みへの再決定 / 取り下げ後の承認 / 代理人の期間外・30 日超 / 決定履歴の改ざん（UPDATE・DELETE）の拒否 / 他社・他支店の申請への決定の拒否 / 再通知の上限 3 回 / 同時の承認と取り下げの競合（先に確定した方）。
+**計測要件:** `approval_request_submitted`（発火: 提出の DB 更新が成功した直後 / プロパティ: form_id, version）、`approval_decided`（発火: 決定の DB 更新が成功した直後 / プロパティ: form_id, decision(approve|reject|return|withdraw), step_no, by_delegate(boolean), elapsed_hours）/ 失敗: `approval_action_failed`(action, error_code=self_approval_forbidden|self_approval_only|already_decided|permission_denied|reason_required)。PII（申請の本文・理由）は含めない。KPI: 提出から最終決定までの時間、差し戻し率。
+
+### REQ-048: 設備の登録と予約
+**EARS:** WHEN 本社または支店の利用者が設備（区分: 車両・会議室・備品、名称、所属の支店、状態: 利用可・点検中・廃止）を登録する THE システム SHALL 設備を保存する。WHEN 利用者が設備の時間帯を予約する THE システム SHALL 同じ設備の既存の予約と時間帯が重なる場合は拒否し `reservation_overlap` を返し、終了時刻と開始時刻が一致する隣接は許可する。IF 設備の状態が利用可でない THEN THE システム SHALL 拒否し `equipment_unavailable` を返す。IF 終了が開始以前、または開始が現在より前（日本時間）である THEN THE システム SHALL 拒否し `invalid_period` を返す。重なりの排他は DB（排他制約）で保証し、同時の予約は先に確定した方だけを有効にする。WHEN 予約者または管理者が開始前に予約を取り消す THE システム SHALL 状態を `cancelled` にする。WHEN 開始後に利用を終える THE システム SHALL 早期の終了を記録し、空いた時間帯を再び予約できるようにする。
+**Verification Type:** HAPPY_PATH / ERROR_HANDLING / EDGE_CASE / DATA_PERSISTENCE　**リスク:** MEDIUM　**依存:** REQ-040、REQ-055　**Sprint:** 11
+**変更対象:** supabase/migrations（`equipment`・`equipment_reservations`。排他制約に `btree_gist`。会社・支店の一致をトリガで検査）, packages/input-core/src/groupware/reservation.ts, apps/desktop/src/features/equipment/
+**3 状態:** 設備なし／1 件／大量（カレンダーは 1 週間単位、設備 100 件は絞り込みつき）。
+**テスト観点:** 完全な重複・部分的な重複・包含・隣接（可）・日またぎ / 同時の予約 2 件（1 件のみ成功） / 点検中・廃止の設備 / 終了＝開始と終了＜開始 / 他社・他支店の設備への予約の拒否 / 取り消し後の再予約 / 早期終了後の再予約 / 開始が過去の予約（`invalid_period`。管理者でも事後の記録はできない）。
+**計測要件:** `reservation_created`（発火: 予約の DB 更新が成功した直後 / プロパティ: equipment_kind, lead_time_hours）、`reservation_cancelled`（発火: 取り消しの DB 更新が成功した直後 / プロパティ: equipment_kind, before_start(boolean)）/ 失敗: `reservation_failed`(error_code=reservation_overlap|equipment_unavailable|invalid_period|permission_denied)。KPI: 設備ごとの稼働率、重複の拒否件数。
+
+### REQ-049: 装備の貸与と返却
+**EARS:** WHEN 権限のある利用者が装備（区分、名称、管理の方法: 個体管理＝資産番号あり／数量管理＝サイズ・数量）を人へ貸与する THE システム SHALL 誰に・何を・いつ・誰が貸与したか・返却予定日を記録し、個体管理の装備は返却されるまで他の人へ貸与できないようにする。IF 個体管理の装備が貸与中、または数量管理の在庫が 0 である THEN THE システム SHALL 貸与を拒否し `equipment_not_available` を返す。WHEN 返却を受ける THE システム SHALL 状態（良好・破損・紛失）と返却日時を記録し、紛失・破損は理由の記入を必須とする。WHILE 返却予定日を過ぎても未返却である THE システム SHALL 一覧で期限超過として示し、貸与された本人と所属支店に通知する（通知は 3 日ごとに 1 回、最大 5 回）。WHEN 雇用を終了する処理を行う THE システム SHALL 未返却の貸与があれば警告を表示する（終了処理は止めない）。**賃金からの控除は本システムでは行わない**（給与の連携はしない。弁済の扱いは OQ-28）。
+**Verification Type:** HAPPY_PATH / ERROR_HANDLING / EDGE_CASE / DATA_PERSISTENCE　**リスク:** MEDIUM　**依存:** REQ-035a（人と雇用）、REQ-040、REQ-055　**Sprint:** 11
+**変更対象:** supabase/migrations（`equipment_items`・`equipment_loans`。在庫の更新は RPC 内で排他）, packages/input-core/src/groupware/loan.ts, apps/desktop/src/features/loans/, 隊員アプリ（自分の貸与の確認）
+**テスト観点:** 個体の二重貸与 / 数量管理の在庫 0・並行する貸与の在庫割れ / 返却日が貸与日より前 / 紛失・破損の理由なし / 期限超過の判定（日本時間の日付で、返却予定日の翌日から）/ 通知の上限 5 回 / 他社の人・他社の装備への貸与の拒否 / 雇用終了時の警告（止めない）/ 本人以外が他人の貸与記録を見られない。
+**計測要件:** `equipment_loaned`（発火: 貸与の DB 更新が成功した直後 / プロパティ: equipment_kind, management(item|quantity)）、`equipment_returned`（発火: 返却の DB 更新が成功した直後 / プロパティ: condition(good|damaged|lost), overdue_days）/ 失敗: `equipment_loan_failed`(error_code=equipment_not_available|permission_denied|reason_required)。KPI: 期限超過件数、紛失率。PII 不含（人は ID のみ）。
+
+### REQ-050: 文書のフォルダ・アクセス権・版
+**EARS:** WHEN 権限のある利用者がフォルダ（階層は最大 5 段）を作る、または文書（pdf・docx・xlsx・png・jpg、1 件 20MB まで）を登録する THE システム SHALL 文書を非公開の保管領域に保存し、版番号 1 で記録する。WHEN 同じ文書の新しい版を登録する THE システム SHALL 旧版を上書きせず版を追加し、旧版は編集権限のある利用者だけが見られるようにする。アクセス権はフォルダ単位で、対象（役割・支店・個人）ごとに閲覧・編集・管理を設定し、既定は拒否とする。サブフォルダは親の権限を引き継ぎ、フォルダの管理者は引き継ぎを止められる。IF 形式が許可外、またはサイズが 20MB を超える THEN THE システム SHALL 登録を拒否し `file_type_not_allowed`・`file_too_large` を返す。IF 利用者に閲覧権限がない THEN THE システム SHALL 文書の存在も内容も返さない（フォルダの一覧にも出さない）。WHEN 文書を削除する THE システム SHALL 論理削除とし、保存期間（OQ-29）の間は物理削除しない。閲覧用の署名つき URL の有効期間は 5 分以内とする。
+**Verification Type:** HAPPY_PATH / ERROR_HANDLING / ROLE_ACCESS / DATA_PERSISTENCE　**リスク:** HIGH（規程・契約書・個人情報を含む文書が他者に漏れる）　**依存:** REQ-040、REQ-055　**Sprint:** 12
+**変更対象:** supabase/migrations（`doc_folders`・`doc_files`・`doc_versions`・`doc_acl`、非公開バケットと Storage のポリシー、権限の判定は DB の関数）, packages/input-core/src/groupware/document.ts, apps/desktop/src/features/documents/
+**3 状態:** フォルダ空／1 件／大量（1 フォルダ 1,000 件は 50 件ずつ。NFR-06）。
+**テスト観点:** 階層 5 は可・6 は拒否 / 権限の継承と継承停止 / 既定拒否（権限なしのフォルダ・文書が一覧・検索・直接の ID 指定のどれでも見えない）/ 閲覧のみの利用者による版追加の拒否 / 20MB は可・20MB+1 は拒否 / 拡張子偽装（内容と一致しない形式）/ 他社の文書 / 署名つき URL の期限切れ / 論理削除後の閲覧不可と保存期間中の物理削除の拒否 / 旧版の閲覧が編集権限者のみ。
+**計測要件:** 操作の記録は REQ-051 の `document_audit` に一本化する（単独のイベントは作らない）。失敗は `document_action_failed`(action, error_code=file_type_not_allowed|file_too_large|permission_denied|folder_depth_exceeded)。KPI: 紙・Excel の文書の廃止数、検索から開くまでの時間。
+
+### REQ-051: 文書の操作記録（監査証跡）
+**EARS:** WHEN 文書の閲覧・ダウンロード・版の追加・権限の変更・削除が行われる、または閲覧が拒否される THE システム SHALL 誰が・いつ・何を（文書・版）・どの操作かを追記専用の記録（Sprint 9 の監査表）へ書く。THE システム SHALL この記録の更新・削除を、会社の管理者を含むすべてのロールに許可しない。WHEN 本社の利用者が記録を照会する THE システム SHALL 自社の記録だけを期間・利用者・文書で絞って返す。IF 記録の書き込みに失敗した THEN THE システム SHALL 閲覧・ダウンロードを許可せず `audit_write_failed` を返す（記録できない操作は行わない）。
+**Verification Type:** DATA_PERSISTENCE / ROLE_ACCESS / ERROR_HANDLING　**リスク:** HIGH（KR-6 の解消の一部。記録の欠落は漏えい時の追跡を不能にする）　**依存:** REQ-050、REQ-040、Sprint 9 の監査表　**Sprint:** 12
+**変更対象:** supabase/migrations（監査表への追加と、UPDATE・DELETE・TRUNCATE の権限の不付与）, server/routes/documents.ts
+**テスト観点:** 閲覧・DL・版追加・権限変更・削除・拒否の 6 種が各 1 件記録される / 記録後の UPDATE・DELETE の拒否（管理者・service 以外のロールすべて）/ 記録の失敗時にファイルを返さない / 他社の記録が見えない / 本社以外の照会の拒否 / 本人以外の利用者を偽る `*_by` の指定（サーバ側で `auth.uid()` から設定し、入力は無視）。
+**計測要件:** `document_audit`（発火: 対象の操作の DB 更新または拒否の直後に 1 回 / プロパティ: action(view|download|version_add|acl_change|delete|denied), doc_id）。失敗: `audit_write_failed`(error_code)。PII・文書の内容は含めない。
+
+### REQ-052: 予定の作成・招待・共有範囲
+**EARS:** WHEN 利用者が予定（種別: 個人・会議・研修・面談、件名、開始〜終了、場所、参加者、公開範囲）を作る THE システム SHALL 予定を保存し、参加者に招待を通知する。参加者は承諾・辞退・未回答（初期値）を返せる。公開範囲は、参加者のみ／同じ支店の人に「予定あり」だけを見せる／同じ支店の人に詳細まで見せる、から選ぶ（既定は参加者のみ）。WHEN 他の利用者が予定を一覧・空き時間として照会する THE システム SHALL 公開範囲の外の人には件名・場所・参加者を返さず「予定あり」と時間帯だけを返す（参加者のみの予定は参加者以外には空き時間にも出さない）。WHEN 会議が設備を必要とする THE システム SHALL REQ-048 の予約を同時に作り、予約が拒否された場合は予定も作らない（どちらか一方だけが残らない）。WHEN 主催者が予定を変更・取り消す THE システム SHALL 参加者に通知する。IF 参加者が自社の利用者でない THEN THE システム SHALL 拒否し `attendee_out_of_company` を返す（社外へのメール招待・外部カレンダーとの同期は対象外。OQ-30）。繰り返し予定は本版の対象外とする（OQ-30）。
+**Verification Type:** HAPPY_PATH / ERROR_HANDLING / ROLE_ACCESS / EDGE_CASE　**リスク:** MEDIUM（公開範囲の漏れは人事面談などの機微な予定の露出）　**依存:** REQ-048、REQ-040、REQ-055、REQ-035a　**Sprint:** 12
+**変更対象:** supabase/migrations（`calendar_events`・`calendar_attendees`、公開範囲の RLS）, packages/input-core/src/groupware/calendar.ts（公開範囲に応じた投影は純粋関数）, apps/desktop/src/features/calendar/, 隊員アプリ（予定タブ。既存の下タブは変えず、お知らせ内の導線とする）
+**3 状態:** 予定なし／1 件／大量（1 日 50 件超は先頭 50 件＋件数）。
+**テスト観点:** 公開範囲 3 種ごとの、参加者・同支店・他支店・他社の見え方 / 「予定あり」では件名・場所・参加者・説明が JSON に含まれないこと / 面談（種別）の既定が参加者のみ / 設備予約の拒否で予定も作られない（同時の失敗）/ 社外の参加者 / 変更・取り消しの通知 / 承諾・辞退の本人以外による変更の拒否 / 日またぎの予定。
+**計測要件:** `calendar_event_created`（発火: 予定の DB 更新が成功した直後 / プロパティ: kind, visibility, attendee_count, has_reservation）、`calendar_invite_answered`（発火: 応答の DB 更新が成功した直後 / プロパティ: answer(accept|decline)）/ 失敗: `calendar_event_failed`(error_code=reservation_overlap|attendee_out_of_company|permission_denied|invalid_period)。件名・場所は含めない。KPI: 会議の設定にかかる時間、辞退率。
+
+### REQ-053: 予定とシフト・配置の衝突の警告
+**EARS:** WHEN 利用者が予定を作る、または参加者を追加する THE システム SHALL 各参加者のその時間帯の既存のシフト・配置（上番報告の予定を含む）と、REQ-031 と同じ時間の重なり（日またぎを含む）を判定し、重なる参加者を一覧で警告として返す。警告は作成を止めない（拒否しない）。WHEN 参加者のシフトが夜勤（22:00〜翌 05:00 にかかる）で、予定がその終了後 8 時間未満にある THE システム SHALL 「勤務明け」の警告を返す。警告の内容（参加者名・シフトの現場・時間）は、予定の主催者と、その参加者の支店ロールにだけ返す。
+**Verification Type:** EDGE_CASE / HAPPY_PATH　**リスク:** LOW　**依存:** REQ-052、REQ-031　**Sprint:** 12
+**変更対象:** packages/input-core/src/groupware/conflict.ts（新規。純粋関数）
+**テスト観点:** 完全な重なり・部分・隣接（警告なし）・日またぎ / 夜勤明け 8 時間未満・ちょうど 8 時間（警告なし）/ 警告があっても予定が作成される / 参加者が 0 人 / 他支店の主催者に勤務の詳細が出ない。
+**計測要件:** `calendar_conflict_warned`（発火: 警告が 1 件以上ある予定の作成の応答を返す直前に 1 回 / プロパティ: conflict_count, kind(overlap|post_night)）。PII 不含。
+
+### REQ-054: 「今日やること」へのグループウェア項目の追加
+**EARS:** WHEN 利用者が現場コンソールのホーム（REQ-044）を開く THE システム SHALL REQ-044 の一覧に次の項目を加え、REQ-055 の許可表で利用者が操作できるものだけを、期限の近い順（期限切れが先頭）に表示する。
+
+| 種別 | 未処理 | 期限 |
+|---|---|---|
+| 承認待ちの申請（REQ-047） | 自分の段で状態が承認待ち | 段に回った日時 + 24 時間 |
+| 返却の期限超過（REQ-049） | 返却予定日を過ぎて未返却（自支店分） | 返却予定日 |
+| 招待への回答（REQ-052） | 未回答の招待 | 予定の開始日時 |
+
+**Verification Type:** HAPPY_PATH　**リスク:** LOW　**依存:** REQ-044、REQ-047、REQ-049、REQ-052、REQ-055　**Sprint:** 12
+**変更対象:** apps/desktop/src/features/site/TodayTodo.tsx, packages/input-core/src/talent/todo.ts（種別の追加）
+**計測要件:** `todo_item_completed`（REQ-044 のイベントに kind の値 approval|loan_overdue|invite を追加。新しいイベントは作らない）。
+
+### REQ-055: グループウェアの権限（誰が何をできるか）
+**EARS:** WHEN 利用者が申請書式・申請の決定・設備・予約・貸与・文書・文書の権限・予定の操作を実行しようとする THE システム SHALL 次の許可表に従って利用者の役割を判定し、許可のない操作を拒否して `permission_denied` を記録する。範囲の定義と兼務（和集合）は REQ-040 に従う。
+
+| 操作 | 隊員 | 現場責任者 | 管制 | 支店 | 本社 | 根拠 |
+|---|---|---|---|---|---|---|
+| 申請を提出・取り下げ | 許可（自分の申請） | 許可 | 許可 | 許可 | 許可 | 案 |
+| 申請書式の作成・変更・無効化 | 拒否 | 拒否 | 拒否 | 拒否 | 許可 | 案 |
+| 申請の内容を見る | 自分の申請のみ | 自分の申請と、自分が承認する段の申請 | 同左 | 同左 | 同左（OQ-25） | 案。要配慮個人情報を含み得るため、承認経路の外の人は見られない |
+| 申請を承認・却下・差し戻す | 拒否 | 経路で指定された段のみ | 同左 | 同左 | 同左 | 案 |
+| 設備を登録・変更 | 拒否 | 拒否 | 拒否 | 自支店のみ許可 | 許可 | 案 |
+| 設備を予約・取り消す | 許可（自分の予約） | 許可 | 許可 | 許可（自支店の設備と共有の設備） | 許可 | 案 |
+| 装備を貸与・返却を受ける | 拒否 | 自現場の人のみ許可 | 拒否 | 自支店の人のみ許可 | 許可 | 案 |
+| 自分の貸与を見る | 許可 | 許可 | 許可 | 許可 | 許可 | 案 |
+| 文書のフォルダを作る・権限を設定 | 拒否 | 拒否 | 拒否 | フォルダの管理権限を持つ場合のみ | 許可 | 案。フォルダ単位の権限（REQ-050）が優先 |
+| 文書を閲覧・登録 | フォルダの権限に従う | 同左 | 同左 | 同左 | 同左 | 既定は拒否（REQ-050） |
+| 文書の操作記録を照会 | 拒否 | 拒否 | 拒否 | 拒否 | 許可（自社のみ） | 案 |
+| 予定を作る・招待する | 許可 | 許可 | 許可 | 許可 | 許可 | 案 |
+| 参加者のシフトの衝突の警告（REQ-053）を見る | 拒否 | 自分が主催の予定のみ | 同左 | 同左 | 同左 | 案 |
+
+**Verification Type:** ROLE_ACCESS　**リスク:** HIGH　**依存:** REQ-040　**Sprint:** 11（文書・予定の行の検証は Sprint 12）
+**変更対象:** packages/input-core/src/auth/authz.ts, supabase/migrations（RLS と RPC の判定）
+**受入:** 上の表の拒否の各セルについて、拒否と `permission_denied` の記録を、REQ-046〜053 のテストとは別に、本 REQ のテストで検証する（役割×操作の全組み合わせ）。表の「案」は RYUGEN の承認までテストを確定にしない（OQ-25）。
+**計測要件:** `permission_denied`（REQ-040 と同じイベント。action に本表の操作名を使う）。
+
+## 追補 v3.0 の非機能要件
+- **NFR-06（性能）** リスク: MID — WHEN 1 フォルダに 1,000 件の文書がある THE システム SHALL フォルダの一覧を 1 秒以内に返す。WHEN 設備 100 件・予約 5,000 件がある THE システム SHALL 1 週間の予約表を 1 秒以内に返す（重なりの検査は 200 ミリ秒以内）。計測は Vitest（純粋関数）と DB の計画で行う。
+- **NFR-07（セキュリティ）** リスク: HIGH — 文書の保管領域は非公開とし、公開 URL を発行しない。署名つき URL は 5 分以内。すべての新テーブルに RLS と会社の一致のトリガ、anon・authenticated の TRUNCATE・REFERENCES・TRIGGER の不付与（KR-4）、`*_by` 列のサーバ側設定（KR-6）を適用する。アップロードは種別と大きさに加え、ファイルの内容の形式検査を行う（ウイルス検査の要否は OQ-31）。
+
+## 追補 v3.0 の Open Questions
+| ID | 内容 | 影響 | 担当 |
+|---|---|---|---|
+| OQ-24 | 既存の有休申請・講習会申込・現任申込（OQ-18）を、汎用の申請・承認へ移すか、独立のまま残すか。**推奨: 独立のまま残し、新しい申請種別だけを汎用で作る**（動いている承認の流れを壊さない）。移す場合は別 Sprint で移行 REQ を立てる | REQ-046, 047, 054 | RYUGEN |
+| OQ-25 | 申請の内容の閲覧範囲。**案: 承認経路の外の人は本社でも見られない**。休職・家庭の事情などの要配慮個人情報が入り得るため。本社の全件閲覧を許すかは RYUGEN が決める | REQ-047, 055 | RYUGEN |
+| OQ-26 | 不在時の自動承認（J-MOTTO にある機能）を持たず、期間つきの代理人の指定（最長 30 日）にする案でよいか。労務の決定が人の判断なしに通るのを避ける趣旨 | REQ-047 | RYUGEN |
+| OQ-27 | 車両の予約に運転者の免許（種類・有効期限）の確認を含めるか。含める場合は台帳に免許の項目を追加する（個人情報が増える） | REQ-048 | RYUGEN |
+| OQ-28 | 護身用具（警戒棒など）の貸与に、公安委員会への届出などの法令上の確認が要るか。紛失・破損の弁済の扱い（賃金からの控除はしない前提でよいか） | REQ-049 | RYUGEN・弁護士・社労士 |
+| OQ-29 | 文書の種別ごとの保存期間（規程・契約書・労働者名簿・教育記録など）と、期間後の削除の運用 | REQ-050 | RYUGEN・社労士 |
+| OQ-30 | 繰り返し予定、社外の参加者へのメール招待、Google カレンダー等との同期を対象にするか。**推奨: 初版は対象外** | REQ-052 | RYUGEN |
+| OQ-31 | アップロードされたファイルのウイルス検査（外部サービスの利用が必要）と、1 会社あたりの容量の上限 | REQ-050, NFR-07 | RYUGEN |
+
+## 審査履歴（v3.0）
+- 2026-12-02 v3.0 草案: RYUGEN の指示（J-MOTTO 相当の機能を MAMOR-AI へ組み込む。申請・承認／設備・装備／文書／予定）を受けて Planner が起票。④ Spec-Validator の審査前。許可表の「案」と OQ-24〜31 は RYUGEN の確認が必要。
+
+## REQ 台帳（追補 v3.0）
+| REQ | 状態 | Sprint |
+|---|---|---|
+| 046〜049、055 | 草案（未審査） | 11 |
+| 050〜054 | 草案（未審査） | 12 |
