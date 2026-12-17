@@ -1,0 +1,30 @@
+/* MAMOR-AI デザイントークン（docs/design/project/README.md「デザイントークン」と同じ値）。
+ * 勤務員アプリ・管理コンソールで共通に使う。色の直書きではなく、この変数を使うこと。
+ * 以前の docs/design/ui-2026-11/design-tokens.css（紺基調）は、この新デザインに置き換わった。 */
+:root {
+  /* 文字・線・面 */
+  --mm-ink: #111827;        /* 文字 */
+  --mm-sub: #6B7280;        /* 補助 */
+  --mm-sub-2: #4B5563;      /* 補助（濃い） */
+  --mm-line: #EDEFF3;       /* 線 */
+  --mm-line-2: #E3E7EE;     /* 入力欄の枠など、少し濃い線 */
+  --mm-bg: #F7F8FA;         /* 背景（ホームは #FFFFFF） */
+  --mm-card: #FFFFFF;
+  --mm-gray-bg: #EEF1F5;    /* 開始前・取り下げなど */
+  /* 主色 */
+  --mm-primary: #2F5BEA;
+  --mm-primary-hover: #2448C4;
+  --mm-primary-soft: #EEF3FF;
+  /* 状態色（文字／背景／濃い文字） */
+  --mm-ok: #157F3D;     --mm-ok-bg: #E8F6EE;     --mm-ok-ink: #0F5A2C;
+  --mm-warn: #B4530A;   --mm-warn-bg: #FFF3E6;   --mm-warn-ink: #8A3F06;
+  --mm-danger: #B42318; --mm-danger-bg: #FDECEC;
+  /* 文字 */
+  --mm-font: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', system-ui, sans-serif;
+  --mm-font-num: Inter, 'Noto Sans JP', system-ui, sans-serif;   /* 数字 */
+  /* 形・大きさ */
+  --mm-r-card: 16px;
+  --mm-r-btn: 14px;
+  --mm-r-chip: 999px;
+  --mm-touch: 44px;         /* 押せる要素の最小の高さ・幅 */
+}

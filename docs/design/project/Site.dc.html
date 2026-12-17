@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>現場管理</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Inter:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans JP',sans-serif;color:#111827}
+.card{background:#FFFFFF;border:1px solid #EDEFF3;border-radius:16px}
+.num{font-family:'Inter',sans-serif;font-variant-numeric:tabular-nums}
+.st{display:flex;align-items:center;gap:10px;min-height:56px;border-top:1px solid #EEF1F5}
+.av{width:36px;height:36px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.tb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;font-size:11px;color:#6B7280;text-decoration:none}
+.tb.on{color:#2F5BEA;font-weight:700}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #F7F8FA; overflow: hidden">
+<header style="flex: none; background: #2F5BEA; color: #FFFFFF; padding: 6px 8px 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+<a href="Menu.dc.html" aria-label="メニューを開く" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #FFFFFF"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></a>
+<span style="font-size: 12px; color: #E6ECFF">現場責任者モード</span>
+<span style="width: 44px"></span>
+</div>
+<button type="button" style="margin: 2px 8px 0; display: flex; align-items: center; gap: 8px; background: none; border: 0; color: #FFFFFF; font-family: inherit; padding: 0; min-height: 44px; cursor: pointer" aria-label="現場を切りかえる"><span style="font-size: 20px; font-weight: 700">［現場名］</span><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2"><path d="M6 9l6 6 6-6"/></svg></button>
+<p style="margin: 0 8px; font-size: 13px; color: #E6ECFF">12月12日（土） 日勤 08:00–17:00</p>
+</header>
+<main style="flex: 1; min-height: 0; overflow: hidden; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px">
+<div class="card" style="padding: 10px 12px"><div style="font-size: 12px; color: #6B7280">必要人数</div><div class="num" style="font-size: 26px; font-weight: 700">3<span style="font-size: 13px; font-family: 'Noto Sans JP'; margin-left: 2px">名</span></div></div>
+<div class="card" style="padding: 10px 12px"><div style="font-size: 12px; color: #6B7280">上番済み</div><div class="num" style="font-size: 26px; font-weight: 700; color: #157F3D">2<span style="font-size: 13px; font-family: 'Noto Sans JP'; margin-left: 2px">名</span></div></div>
+<div class="card" style="padding: 10px 12px; background: #FDECEC; border-color: #F5C2C0"><div style="font-size: 12px; color: #8E1B12">未上番</div><div class="num" style="font-size: 26px; font-weight: 700; color: #B42318">1<span style="font-size: 13px; font-family: 'Noto Sans JP'; margin-left: 2px">名</span></div></div>
+</div>
+<section class="card" style="padding: 8px 14px 2px" aria-label="今日のスタッフ">
+<div style="display: flex; justify-content: space-between; align-items: center; min-height: 32px"><h2 style="margin: 0; font-size: 15px; font-weight: 700">今日のスタッフ</h2><span style="font-size: 12px; color: #6B7280">08:12 更新</span></div>
+<div class="st"><span class="av" style="background: #FDECEC; color: #B42318">C</span><span style="flex: 1; min-width: 0"><b style="font-size: 14px">［氏名C］</b><br><span style="font-size: 12px; color: #B42318">08:00 を過ぎても上番なし ・ 自動SMS送信済み</span></span><a href="Chat.dc.html" style="min-width: 64px; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: #B42318; color: #FFFFFF; font-size: 13px; font-weight: 700; text-decoration: none">電話</a></div>
+<div class="st"><span class="av" style="background: #E8F6EE; color: #0F5A2C">A</span><span style="flex: 1; min-width: 0"><b style="font-size: 14px">［氏名A］</b><br><span class="num" style="font-size: 12px; color: #6B7280">上番 07:41</span></span><span class="pill" style="background: #E8F6EE; color: #0F5A2C">NFC確認済み</span></div>
+<div class="st"><span class="av" style="background: #E8F6EE; color: #0F5A2C">B</span><span style="flex: 1; min-width: 0"><b style="font-size: 14px">［氏名B］</b><br><span class="num" style="font-size: 12px; color: #6B7280">上番 07:52</span></span><span class="pill" style="background: #E8F6EE; color: #0F5A2C">QRで上番</span></div>
+<div class="st"><span class="av" style="background: #FFF3E6; color: #8A3F06">D</span><span style="flex: 1; min-width: 0"><b style="font-size: 14px">［氏名D］</b><br><span class="num" style="font-size: 12px; color: #6B7280">上番 07:58</span></span><span class="pill" style="background: #FFF3E6; color: #8A3F06">勤務表外</span></div>
+</section>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<a href="Share.dc.html" style="min-height: 52px; border-radius: 14px; background: #2F5BEA; color: #FFFFFF; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">業務指示を送る</a>
+<a href="Requests.dc.html" style="min-height: 52px; border-radius: 14px; background: #FFFFFF; border: 1px solid #EDEFF3; color: #111827; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none">訂正を確認<span class="num" style="font-size: 12px; background: #B4530A; color: #FFFFFF; border-radius: 999px; padding: 1px 7px">2</span></a>
+</div>
+</main>
+<nav aria-label="現場責任者メニュー" style="flex: none; display: flex; background: #FFFFFF; border-top: 1px solid #EDEFF3; padding-bottom: 20px">
+<a class="tb on" href="Site.dc.html" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8"><path d="M3 21V9l9-6 9 6v12H3zM9 21v-6h6v6"/></svg>現場</a>
+<a class="tb" href="Site.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.5 3.6 5.2"/></svg>スタッフ</a>
+<a class="tb" href="Share.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8"><path d="M4 5h16v11H8l-4 4z"/></svg>指示</a>
+<a class="tb" href="Requests.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg>申請</a>
+<a class="tb" href="Menu.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>その他</a>
+</nav>
+</div>
+</x-dc>
+</body>
+</html>

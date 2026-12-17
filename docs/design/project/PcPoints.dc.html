@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ポイント付与（PC）</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Inter:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans JP',sans-serif;color:#111827}
+.num{font-family:'Inter',sans-serif;font-variant-numeric:tabular-nums}
+.card{background:#FFFFFF;border:1px solid #EDEFF3;border-radius:14px}
+.lb{font-size:12px;color:#6B7280;display:block;margin-bottom:6px}
+.in{width:100%;box-sizing:border-box;min-height:44px;padding:0 12px;border:1px solid #D5DBE5;border-radius:10px;font-family:inherit;font-size:14px;color:#111827;background:#FFFFFF}
+.rs{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:64px;padding:10px 14px;border-radius:12px;border:1.5px solid #D5DBE5;background:#FFFFFF;font-family:inherit;color:#111827;text-align:left;cursor:pointer}
+.hr{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid #EEF1F5;font-size:14px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; display: flex; background: #F7F8FA; overflow: hidden">
+<dc-import name="PcNav" active="pt" role="control" hint-size="220px,900px"></dc-import>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<header style="flex: none; padding: 18px 36px 16px; background: #FFFFFF; border-bottom: 1px solid #EDEFF3">
+<div style="font-size: 12px; color: #6B7280; margin-bottom: 6px">管理コンソール <span aria-hidden="true">›</span> <b style="color: #111827; font-weight: 500">ポイント付与</b></div>
+<div style="display: flex; align-items: center; gap: 16px; min-height: 44px">
+<h1 style="margin: 0; font-size: 26px; font-weight: 700">ポイント付与</h1>
+<span style="font-size: 13px; color: #6B7280">1pt ＝ 1円 ・ 有効期限は付与から12か月 ・ 自動で付く分（勤務回数・時間どおりの上下番）はここに出ません</span>
+</div>
+</header>
+<main style="flex: 1; min-height: 0; padding: 24px 36px; display: flex; gap: 16px">
+<section class="card" style="flex: 1; min-width: 0; padding: 20px 24px; display: flex; flex-direction: column; gap: 18px" aria-label="ポイントを付与する">
+<h2 style="margin: 0; font-size: 17px; font-weight: 700">ポイントを付与する</h2>
+<label><span class="lb">スタッフ</span><select class="in"><option>［氏名G］ ・ ［現場A］</option><option>［氏名A］ ・ ［現場A］</option></select></label>
+<div><span class="lb">理由</span>
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px">
+<sc-for list="{{reasons}}" as="r" hint-placeholder-count="6">
+<button type="button" class="rs" style="{{r.style}}" onClick="{{r.pick}}" aria-pressed="{{r.sel}}"><b style="font-size: 14px">{{r.label}}</b><span class="num" style="font-size: 13px; color: #157F3D; font-weight: 700">{{r.pt}}</span></button>
+</sc-for>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: 200px 1fr; gap: 16px">
+<label><span class="lb">ポイント</span><input class="in num" value="{{ptValue}}" style="font-size: 18px; font-weight: 700"></label>
+<label><span class="lb">ひとこと（スタッフのアプリに表示されます）</span><input class="in" value="{{msg}}"></label>
+</div>
+<div style="padding: 12px 14px; border-radius: 12px; background: #FAFBFC; border: 1px solid #EDEFF3; font-size: 13px; color: #4B5563">スタッフのアプリでの見え方：<b style="color: #111827">{{preview}}</b></div>
+<div style="margin-top: auto; display: flex; justify-content: flex-end"><button type="button" onClick="{{give}}" style="{{giveStyle}}">{{giveLabel}}</button></div>
+</section>
+<aside style="width: 420px; flex: none; display: flex; flex-direction: column; gap: 16px">
+<section class="card" style="padding: 16px 18px" aria-label="今月の予算">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 16px; font-weight: 700">12月の付与</h2><span class="num" style="font-size: 13px; color: #6B7280">予算 250,000 pt</span></div>
+<div class="num" style="font-size: 30px; font-weight: 700; margin-top: 4px">{{usedLabel}}<span style="font-size: 14px; font-weight: 500; color: #6B7280"> pt</span></div>
+<div style="margin-top: 8px; height: 10px; border-radius: 999px; background: #EDEFF3; overflow: hidden" role="progressbar" aria-valuenow="{{usedPct}}" aria-valuemin="0" aria-valuemax="100" aria-label="今月の予算の消化"><div style="{{usedBar}}"></div></div>
+<div style="margin-top: 10px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 13px; color: #4B5563">
+<span>勤務回数・上下番（自動）</span><b class="num">98,200</b>
+<span>土日祝・繁忙期（自動）</span><b class="num">41,600</b>
+<span>当日代打・欠員の穴埋め</span><b class="num">27,200</b>
+<span>高評価・資格・紹介</span><b class="num">15,400</b>
+</div>
+<p style="margin: 10px 0 0; font-size: 12px; color: #6B7280">スタッフ1人あたり 平均 1,824 pt（100名）</p>
+</section>
+<section class="card" style="padding: 12px 18px 4px; flex: 1; min-height: 0; overflow: hidden" aria-label="最近の付与">
+<h2 style="margin: 0 0 6px; font-size: 16px; font-weight: 700">最近の付与</h2>
+<sc-for list="{{hist}}" as="h" hint-placeholder-count="5">
+<div class="hr"><span class="num" style="width: 44px; color: #6B7280; font-size: 13px">{{h.d}}</span><span style="flex: 1; min-width: 0"><b>{{h.who}}</b><br><span style="font-size: 12px; color: #6B7280">{{h.why}}</span></span><b class="num" style="color: #157F3D">{{h.pt}}</b></div>
+</sc-for>
+</section>
+</aside>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.state || {};
+const r = s.r === undefined ? 1 : s.r;
+const given = s.given || [];
+const defs = [
+['高評価・クレームなし', 400, 'ひと月、現場からの評価が高かったです。ありがとうございます。'],
+['当日代打・欠員の穴埋め', 800, '急な現場変更に入ってくれて、本当に助かりました。'],
+['土日祝・繁忙期の勤務', 200, '人が集まりにくい日に入ってくれてありがとうございます。'],
+['資格を取った', 5000, '資格取得おめでとうございます。'],
+['友人・知人の紹介', 5000, '紹介してくれた方が10回勤務しました。ありがとうございます。'],
+['その他', 300, '']
+];
+const reasons = defs.map(([label, pt], i) => ({
+label, pt: '+' + pt.toLocaleString() + ' pt', sel: r === i ? 'true' : 'false',
+style: r === i ? 'border-color: #2F5BEA; background: #F5F8FF' : '',
+pick: () => this.setState({ r: i })
+}));
+const [label, pt, msg] = defs[r];
+const done = given.length > 0;
+const used = 182400 + given.reduce((a, b) => a + b, 0);
+const pct = Math.round(used / 250000 * 100);
+const base = [['12/12', '［氏名A］', '当日代打 ・ ［現場D］', 800], ['12/11', '［氏名K］', '資格を取った（施設警備2級）', 5000], ['12/10', '［氏名B］', '当日代打 ・ ［現場A］', 800], ['12/9', '［氏名L］', '高評価・クレームなし', 400], ['12/8', '［氏名M］', '友人・知人の紹介', 5000]];
+const extra = given.map((p) => ['12/12', '［氏名G］', label, p]);
+const hist = extra.concat(base).slice(0, 6).map(([d, who, why, p]) => ({ d, who, why, pt: '+' + p.toLocaleString() }));
+return {
+reasons, msg, ptValue: pt.toLocaleString(),
+preview: '+' + pt.toLocaleString() + ' pt 「' + (msg || '（ひとことなし）') + '」 ― 管制 ［担当者名］',
+usedLabel: used.toLocaleString(), usedPct: pct,
+usedBar: 'height: 100%; width: ' + pct + '%; background: ' + (pct > 90 ? '#B42318' : '#2F5BEA'),
+hist,
+giveLabel: done ? '付与しました（もう一度付与）' : '［氏名G］に ' + pt.toLocaleString() + ' pt 付与する',
+giveStyle: 'min-width: 260px; min-height: 50px; padding: 0 20px; border-radius: 10px; border: 0; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; background: ' + (done ? '#157F3D' : '#111827') + '; color: #FFFFFF',
+give: () => this.setState({ given: given.concat([pt]) })
+};
+}
+}
+</script>
+</body>
+</html>

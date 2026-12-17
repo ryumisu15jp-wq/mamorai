@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ポイント</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Inter:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans JP',sans-serif;color:#111827}
+.card{background:#FFFFFF;border:1px solid #EDEFF3;border-radius:16px}
+.num{font-family:'Inter',sans-serif;font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;border-top:1px solid #EEF1F5;font-size:14px}
+.sub{display:block;font-size:12px;color:#6B7280}
+.plus{color:#157F3D;white-space:nowrap}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #F7F8FA; overflow: hidden">
+<header style="height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; background: #FFFFFF; border-bottom: 1px solid #EDEFF3">
+<a href="Menu.dc.html" aria-label="メニューを開く" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #111827"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></a>
+<h1 style="margin: 0; font-size: 17px; font-weight: 700">ポイント</h1>
+<span style="width: 44px"></span>
+</header>
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<section style="border-radius: 18px; padding: 16px 18px; background: #2F5BEA; color: #FFFFFF" aria-label="保有ポイント">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 13px; color: #E6ECFF">いまのポイント</span><span style="font-size: 12px; color: #E6ECFF">1pt ＝ 1円</span></div>
+<div style="margin-top: 2px"><span class="num" style="font-size: 40px; font-weight: 700">3,460</span><span style="font-size: 15px; margin-left: 4px">pt</span></div>
+<div style="margin-top: 6px; display: flex; justify-content: space-between; font-size: 12px; color: #E6ECFF"><span>今月もらった <b class="num" style="color: #FFFFFF">+1,830 pt</b></span><span>期限が近い <b class="num" style="color: #FFE7B3">300 pt（1/31）</b></span></div>
+<a href="PointExchange.dc.html" style="margin-top: 12px; min-height: 48px; border-radius: 12px; background: #FFFFFF; color: #111827; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">交換する（150pt から）</a>
+</section>
+<section class="card" style="padding: 12px 16px; border-color: #B7E1C6" aria-label="会社からのひとこと">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 12px; color: #6B7280"><span class="num">12/10</span> ・ 管制 ［担当者名］</span><b class="num plus" style="font-size: 15px">+800 pt</b></div>
+<p style="margin: 4px 0 0; font-size: 14px; line-height: 1.6"><b>当日代打</b>　急な現場変更に入ってくれて、本当に助かりました。</p>
+</section>
+<section class="card" style="padding: 12px 16px" aria-label="今月の目標">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 15px; font-weight: 700">今月の勤務目標</h2><span class="num" style="font-size: 14px; font-weight: 700">8 / 10 回</span></div>
+<div style="margin-top: 8px; height: 8px; border-radius: 999px; background: #EDEFF3" role="progressbar" aria-valuenow="80" aria-valuemin="0" aria-valuemax="100" aria-label="今月の勤務目標"><div style="width: 80%; height: 100%; border-radius: 999px; background: #2F5BEA"></div></div>
+<p style="margin: 6px 0 0; font-size: 12px; color: #6B7280">あと2回で <b class="num plus">+800 pt</b>。シフトの空きは「申請」から入れます。</p>
+</section>
+<section class="card" style="padding: 10px 16px 2px" aria-label="ためかた">
+<h2 style="margin: 0 0 4px; font-size: 15px; font-weight: 700">ためかた（会社から付与）</h2>
+<div class="row"><span>月10回以上の勤務<span class="sub">月末に付与</span></span><b class="num plus">+800</b></div>
+<div class="row"><span>土日祝・繁忙期の勤務<span class="sub">1回ごと</span></span><b class="num plus">+200</b></div>
+<div class="row"><span>急な欠員の穴埋め・当日代打<span class="sub">1回ごと</span></span><b class="num plus">+800</b></div>
+<div class="row"><span>現場からの高評価・クレームなし<span class="sub">ひと月続いたら</span></span><b class="num plus">+400</b></div>
+<div class="row"><span>資格を取る<span class="sub">交通誘導警備業務検定2級など</span></span><b class="num plus">+5,000</b></div>
+<div class="row"><span>友人・知人の紹介<span class="sub">紹介した人が10回勤務したら</span></span><b class="num plus">+5,000</b></div>
+<div class="row"><span>上番・下番を時間どおりに<span class="sub">毎日</span></span><b class="num plus">+10</b></div>
+</section>
+<p style="margin: 0 4px; font-size: 12px; line-height: 1.6; color: #6B7280">ポイントの有効期限は付与から12か月です。期限の1か月前にお知らせします。</p>
+</main>
+<dc-import name="TabBar" active="pt" hint-size="390px,76px"></dc-import>
+</div>
+</x-dc>
+</body>
+</html>

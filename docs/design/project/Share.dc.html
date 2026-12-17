@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>業務共有</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans JP',sans-serif;color:#111827}
+a{color:#2F5BEA}
+.card{background:#FFFFFF;border:1px solid #EDEFF3;border-radius:16px}
+.ck{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;border:0;background:none;font-family:inherit;color:#111827;padding:0;text-align:left;cursor:pointer;width:100%}
+.box{width:22px;height:22px;flex:none;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#FFFFFF;font-size:13px;font-weight:700}
+.fn{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 4px;border-top:1px solid #EEF1F5;text-decoration:none;color:#111827}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #F7F8FA; overflow: hidden">
+<header style="height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; background: #FFFFFF; border-bottom: 1px solid #EDEFF3">
+<a href="Menu.dc.html" aria-label="メニューを開く" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #111827"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></a>
+<h1 style="margin: 0; font-size: 17px; font-weight: 700">業務共有</h1>
+<span style="width: 44px"></span>
+</header>
+<main style="flex: 1; min-height: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<section class="card" style="padding: 14px 16px; border-color: #BFD0FA" aria-label="本日の業務指示">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">本日の業務指示</h2>
+<span style="font-size: 12px; color: #6B7280">現場責任者 ・ 07:30</span>
+</div>
+<p style="margin: 6px 0 6px; font-size: 13px; line-height: 1.6; color: #4B5563">年末の繁忙日です。上番前に次の順で確認してください。</p>
+<sc-for list="{{tasks}}" as="t" hint-placeholder-count="4">
+<button type="button" class="ck" role="checkbox" aria-checked="{{t.checked}}" onClick="{{t.toggle}}"><span class="box" style="{{t.boxStyle}}">{{t.mark}}</span><span style="{{t.textStyle}}">{{t.label}}</span></button>
+</sc-for>
+<p style="margin: 6px 0 0; font-size: 12px; color: #6B7280">確認したら +5 pt ・ {{doneCount}} / 4 完了</p>
+</section>
+<section class="card" style="padding: 12px 16px" aria-label="チームのお知らせ">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">お知らせ</h2>
+<a href="Share.dc.html" style="font-size: 13px; min-height: 44px; display: flex; align-items: center">すべて見る ›</a>
+</div>
+<p style="margin: 0; padding: 8px 0; font-size: 14px; border-top: 1px solid #EEF1F5"><b style="font-size: 11px; color: #B42318; background: #FDECEC; padding: 2px 8px; border-radius: 999px; margin-right: 6px">全体</b>1月のシフト希望は20日までに提出してください。</p>
+<p style="margin: 0; padding: 8px 0; font-size: 14px; border-top: 1px solid #EEF1F5"><b style="font-size: 11px; color: #1D3A85; background: #EEF3FF; padding: 2px 8px; border-radius: 999px; margin-right: 6px">教育</b>現任教育（1月分）の申込を受け付けています。</p>
+</section>
+<section class="card" style="padding: 4px 12px" aria-label="チームの機能">
+<a class="fn" href="Education.dc.html"><span><b style="font-size: 14px">社内教育</b><br><span style="font-size: 12px; color: #6B7280">新任・現任教育、動画研修</span></span><span aria-hidden="true">›</span></a>
+<a class="fn" href="Chat.dc.html"><span><b style="font-size: 14px">チャット</b><br><span style="font-size: 12px; color: #6B7280">現場責任者・本社と1対1で連絡</span></span><span aria-hidden="true">›</span></a>
+</section>
+</main>
+<dc-import name="TabBar" active="share" hint-size="390px,76px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const done = (this.state && this.state.done) || { 0: true };
+const labels = ['制服・装備（無線・誘導灯）を点検', '交通誘導の配置を確認', '駐車場入口のコーン位置を確認', '12:00 巡回して記録'];
+const tasks = labels.map((label, i) => {
+const c = !!done[i];
+return {
+label, checked: c ? 'true' : 'false', mark: c ? '✓' : '',
+boxStyle: c ? 'background: #157F3D' : 'border: 1.5px solid #9AA3B5',
+textStyle: c ? 'color: #6B7280; text-decoration: line-through' : '',
+toggle: () => this.setState({ done: { ...done, [i]: !c } })
+};
+});
+return { tasks, doneCount: tasks.filter((t) => t.checked === 'true').length };
+}
+}
+</script>
+</body>
+</html>

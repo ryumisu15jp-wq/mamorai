@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>申請</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans JP',sans-serif;color:#111827}
+.card{background:#FFFFFF;border:1px solid #EDEFF3;border-radius:16px}
+.nb{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:12px;background:#EEF3FF;text-decoration:none;color:#111827;min-height:44px}
+.st{display:flex;align-items:center;gap:10px;font-size:13px}
+.pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #EEF1F5;font-size:14px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #F7F8FA; overflow: hidden">
+<header style="height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; background: #FFFFFF; border-bottom: 1px solid #EDEFF3">
+<a href="Menu.dc.html" aria-label="メニューを開く" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #111827"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></a>
+<h1 style="margin: 0; font-size: 17px; font-weight: 700">申請</h1>
+<span style="width: 44px"></span>
+</header>
+<main style="flex: 1; min-height: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 13px; color: #6B7280">申請の状況と、承認の進み具合を確認できます。</p>
+<section class="card" style="padding: 14px 16px" aria-label="新しい申請">
+<h2 style="margin: 0 0 10px; font-size: 15px; font-weight: 700">新しい申請</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<a class="nb" href="Requests.dc.html"><b style="font-size: 14px; color: #2448C4">上下番の訂正</b><span style="font-size: 11px; color: #4B5563">時刻の間違い・押し忘れ</span></a>
+<a class="nb" href="Requests.dc.html"><b style="font-size: 14px; color: #2448C4">休暇・有給</b><span style="font-size: 11px; color: #4B5563">日付と理由を送る</span></a>
+</div>
+<p style="margin: 10px 0 0; font-size: 12px; line-height: 1.6; color: #6B7280">上下番の記録は自分では消せません。訂正は現場責任者・本社が確認して直します。</p>
+</section>
+<section class="card" style="padding: 14px 16px" aria-label="進行中の申請">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">進行中</h2>
+<span style="font-size: 12px; color: #6B7280">1件</span>
+</div>
+<div style="margin-top: 10px; padding: 12px; border-radius: 12px; background: #F7F9FC; display: flex; flex-direction: column; gap: 8px">
+<b style="font-size: 14px">12/4 下番の訂正</b>
+<span style="font-size: 13px; color: #4B5563">下番 17:05 → 17:35（残業の指示あり）</span>
+<div class="st"><span class="pill" style="background: #E8F6EE; color: #0F5A2C">✓ 済</span>現場責任者が確認</div>
+<div class="st"><span class="pill" style="background: #FFF3E6; color: #8A3F06">確認中</span>本社が確認</div>
+</div>
+</section>
+<section class="card" style="padding: 6px 16px" aria-label="最近の申請">
+<h2 style="margin: 8px 0 2px; font-size: 15px; font-weight: 700">最近の申請</h2>
+<div class="li"><span>12/8 有給休暇</span><span class="pill" style="background: #E8F6EE; color: #0F5A2C">承認済み</span></div>
+<div class="li"><span>11/27 上番の押し忘れ</span><span class="pill" style="background: #E8F6EE; color: #0F5A2C">訂正済み</span></div>
+<div class="li"><span>11/15 休暇</span><span class="pill" style="background: #F7F8FA; color: #4B5563">取り下げ</span></div>
+</section>
+</main>
+<dc-import name="TabBar" active="req" hint-size="390px,76px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

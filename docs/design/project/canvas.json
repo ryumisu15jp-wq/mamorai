@@ -1,0 +1,288 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Calendar.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "勤怠カレンダー",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "Chat.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "1:1チャット",
+      "w": 390,
+      "x": 1880,
+      "y": 1230
+    },
+    "EduApply.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "現任教育（集合・本社）の申込",
+      "w": 390,
+      "x": 1410,
+      "y": 2460
+    },
+    "EduCourse.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "コースの内容（単元ごと）",
+      "w": 390,
+      "x": 470,
+      "y": 2460
+    },
+    "EduLesson.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "動画研修＋理解度テスト",
+      "w": 390,
+      "x": 940,
+      "y": 2460
+    },
+    "Education.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "社内教育（トピック／コース／カタログ）",
+      "w": 390,
+      "x": 0,
+      "y": 2460
+    },
+    "Login.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "ログイン",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "上下番（ホーム）",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "Menu.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "メニュー（左上の≡）",
+      "w": 390,
+      "x": 0,
+      "y": 1230
+    },
+    "Password.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "パスワード変更",
+      "w": 390,
+      "x": 1410,
+      "y": 1230
+    },
+    "PointExchange.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "ポイント交換",
+      "w": 390,
+      "x": 2820,
+      "y": 1230
+    },
+    "Points.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "ポイント",
+      "w": 390,
+      "x": 2350,
+      "y": 0
+    },
+    "Profile.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "スタッフ情報の登録・変更",
+      "w": 390,
+      "x": 940,
+      "y": 1230
+    },
+    "Requests.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "申請",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "Settings.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "設定",
+      "w": 390,
+      "x": 470,
+      "y": 1230
+    },
+    "Share.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "業務共有",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "Site.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "現場管理（現場責任者）",
+      "w": 390,
+      "x": 2820,
+      "y": 0
+    },
+    "TabBar.dc.html": {
+      "h": 76,
+      "title": "部品：下のタブ",
+      "w": 390,
+      "x": 3290,
+      "y": 1230
+    },
+    "PcBoard.dc.html": {
+      "x": 0,
+      "y": 3690,
+      "w": 1440,
+      "h": 900,
+      "title": "上番ボード（本社・管制）",
+      "is_interactive": true
+    },
+    "PcSite.dc.html": {
+      "x": 1540,
+      "y": 3690,
+      "w": 1440,
+      "h": 900,
+      "title": "現場の今日（現場責任者）",
+      "is_interactive": true
+    },
+    "PcApprovals.dc.html": {
+      "x": 3080,
+      "y": 3690,
+      "w": 1440,
+      "h": 900,
+      "title": "申請・訂正の承認",
+      "is_interactive": true
+    },
+    "PcPoints.dc.html": {
+      "x": 4620,
+      "y": 3690,
+      "w": 1440,
+      "h": 900,
+      "title": "ポイント付与",
+      "is_interactive": true
+    },
+    "PcSiteSettings.dc.html": {
+      "x": 6160,
+      "y": 3690,
+      "w": 1440,
+      "h": 900,
+      "title": "現場の設定",
+      "is_interactive": true
+    },
+    "PcNav.dc.html": {
+      "x": 9240,
+      "y": 3690,
+      "w": 220,
+      "h": 900,
+      "title": "部品：PCの左メニュー"
+    },
+    "PcRoles.dc.html": {
+      "x": 7700,
+      "y": 3690,
+      "w": 1440,
+      "h": 900,
+      "title": "権限ロール設定",
+      "is_interactive": true
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-12T13:10:00+09:00",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "row1",
+    "row2",
+    "memo",
+    "row3",
+    "row4"
+  ],
+  "notes": {
+    "memo": {
+      "fill": "orange",
+      "text": "警備向けに作り直した「しごとノート」。\n・打刻は上番／下番。現場の確認はNFCタグ（またはQR）と登録端末・本人確認\n・勤務員は上下番を取り消せない。誤りは「申請」から訂正を依頼\n・設定は左上の≡ → メニュー → 設定\n・［氏名］［現場名］などはサンプル。実在の人名は入れない\n・ポイントは会社（管制）から付与。1pt＝1円、有効期限12か月\n・交換は150ptから。ギフト券の課税の扱いは税理士に確認",
+      "w": 360,
+      "x": 3760,
+      "y": 0
+    },
+    "row1": {
+      "kind": "title1",
+      "maxW": 3210,
+      "text": "毎日の画面：ログイン・上下番・勤怠・申請・共有・ポイント・現場管理",
+      "w": 240,
+      "x": 0,
+      "y": -280
+    },
+    "row2": {
+      "kind": "title1",
+      "maxW": 3680,
+      "text": "設定（左上の≡から）・チャット・ポイント交換",
+      "w": 240,
+      "x": 0,
+      "y": 950
+    },
+    "row3": {
+      "kind": "title1",
+      "maxW": 1800,
+      "text": "社内教育：動画研修と理解度テストは単元・トピックごと／現任教育（集合）は本社で実施するので申込画面へ",
+      "w": 240,
+      "x": 0,
+      "y": 2180
+    },
+    "row4": {
+      "x": 0,
+      "y": 3410,
+      "text": "PC画面（管理コンソール）：管制・現場責任者・本社・本部（1440×900）",
+      "kind": "title1",
+      "maxW": 9500
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Login.dc.html",
+    "Calendar.dc.html",
+    "Requests.dc.html",
+    "Share.dc.html",
+    "Points.dc.html",
+    "Site.dc.html",
+    "Menu.dc.html",
+    "Settings.dc.html",
+    "Profile.dc.html",
+    "Password.dc.html",
+    "Chat.dc.html",
+    "TabBar.dc.html",
+    "Education.dc.html",
+    "EduCourse.dc.html",
+    "EduLesson.dc.html",
+    "EduApply.dc.html",
+    "PointExchange.dc.html",
+    "PcBoard.dc.html",
+    "PcSite.dc.html",
+    "PcApprovals.dc.html",
+    "PcPoints.dc.html",
+    "PcSiteSettings.dc.html",
+    "PcRoles.dc.html",
+    "PcNav.dc.html"
+  ],
+  "pages": [],
+  "title": "MAMOR-AI 勤務員アプリ デザイン（しごとノート改）"
+}

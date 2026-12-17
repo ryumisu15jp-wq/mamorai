@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>設定</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans JP',sans-serif;color:#111827}
+.sec{margin:0;padding:0 4px 4px;font-size:12px;font-weight:700;color:#6B7280}
+.grp{background:#FFFFFF;border:1px solid #EDEFF3;border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:0 14px;font-size:14px;color:#111827;text-decoration:none;border-top:1px solid #EEF1F5}
+.row:first-child{border-top:0}
+.sub{font-size:12px;color:#6B7280}
+.sw{width:48px;height:28px;border-radius:999px;border:0;padding:3px;cursor:pointer;display:flex}
+.sw span{width:22px;height:22px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #F7F8FA; overflow: hidden">
+<header style="height: 56px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px; background: #FFFFFF; border-bottom: 1px solid #EDEFF3">
+<a href="Menu.dc.html" aria-label="メニューに戻る" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #111827"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M15 5l-7 7 7 7"/></svg></a>
+<h1 style="margin: 0; font-size: 17px; font-weight: 700">設定</h1>
+</header>
+<main style="flex: 1; min-height: 0; overflow: hidden; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px">
+<section aria-label="アカウント">
+<h2 class="sec">アカウント・ログイン</h2>
+<div class="grp">
+<a class="row" href="Password.dc.html"><span>パスワード（PIN）の変更</span><span class="sub">›</span></a>
+<div class="row"><label for="bio">顔・指紋でログイン</label><button id="bio" type="button" class="sw" role="switch" aria-checked="{{bioOn}}" onClick="{{toggleBio}}" style="background: {{bioBg}}; justify-content: {{bioJust}}"><span></span></button></div>
+<a class="row" href="Settings.dc.html"><span>ログイン中の端末</span><span class="sub">この端末のみ ›</span></a>
+</div>
+</section>
+<section aria-label="スタッフ情報">
+<h2 class="sec">スタッフ情報（個人情報）</h2>
+<div class="grp">
+<a class="row" href="Profile.dc.html"><span>基本情報・連絡先</span><span class="sub">氏名・生年月日・住所・電話 ›</span></a>
+<a class="row" href="Profile.dc.html"><span>緊急連絡先</span><span class="sub">未登録 ›</span></a>
+<a class="row" href="Profile.dc.html"><span>資格・教育の記録</span><span class="sub">検定・新任・現任 ›</span></a>
+<a class="row" href="Profile.dc.html"><span>給与の振込口座</span><span class="sub">登録済み ›</span></a>
+</div>
+</section>
+<section aria-label="通知">
+<h2 class="sec">通知</h2>
+<div class="grp">
+<div class="row"><label for="n1">上番前のお知らせ<br><span class="sub">締切の15分前</span></label><button id="n1" type="button" class="sw" role="switch" aria-checked="{{n1On}}" onClick="{{toggleN1}}" style="background: {{n1Bg}}; justify-content: {{n1Just}}"><span></span></button></div>
+<div class="row"><label for="n2">未連絡のときのSMS・電話</label><button id="n2" type="button" class="sw" role="switch" aria-checked="true" disabled style="background: #8FA9EC; justify-content: flex-end; cursor: not-allowed"><span></span></button></div>
+<div class="row"><label for="n3">業務指示・お知らせ</label><button id="n3" type="button" class="sw" role="switch" aria-checked="{{n3On}}" onClick="{{toggleN3}}" style="background: {{n3Bg}}; justify-content: {{n3Just}}"><span></span></button></div>
+</div>
+<p class="sub" style="margin: 4px 4px 0">未連絡のときの知らせは、会社の設定のため止められません。</p>
+</section>
+<section aria-label="その他">
+<h2 class="sec">その他</h2>
+<div class="grp">
+<a class="row" href="Settings.dc.html"><span>文字の大きさ</span><span class="sub">標準 ›</span></a>
+<a class="row" href="Settings.dc.html"><span>利用規約・個人情報の取り扱い</span><span class="sub">›</span></a>
+</div>
+</section>
+<a href="Login.dc.html" style="min-height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #FFFFFF; border: 1px solid #EDEFF3; font-size: 14px; font-weight: 700; color: #B42318; text-decoration: none">ログアウト</a>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.state || {};
+const on = (k, d) => (s[k] === undefined ? d : s[k]);
+const sw = (k, d) => {
+const v = on(k, d);
+return { on: v ? 'true' : 'false', bg: v ? '#2F5BEA' : '#C3CAD6', just: v ? 'flex-end' : 'flex-start', t: () => this.setState({ [k]: !v }) };
+};
+const b = sw('bio', true), n1 = sw('n1', true), n3 = sw('n3', true);
+return {
+bioOn: b.on, bioBg: b.bg, bioJust: b.just, toggleBio: b.t,
+n1On: n1.on, n1Bg: n1.bg, n1Just: n1.just, toggleN1: n1.t,
+n3On: n3.on, n3Bg: n3.bg, n3Just: n3.just, toggleN3: n3.t
+};
+}
+}
+</script>
+</body>
+</html>
