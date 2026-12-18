@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Dashboard } from './features/dashboard/Dashboard.js'
 import { QuickDailyReport } from './features/report/QuickDailyReport.js'
 import { StructuredReport } from './features/report/StructuredReport.js'
@@ -21,6 +21,10 @@ import { LeaveSiteApproval } from './features/leave/LeaveSiteApproval.js'
 import { LeaveApproval } from './features/leave/LeaveApproval.js'
 import { StaffRegister } from './features/staff/StaffRegister.js'
 import { StaffProfiles } from './features/staff/StaffProfiles.js'
+import { PcBoard } from './features/jyoban/PcBoard.js'
+import { PcApprovals } from './features/approvals/PcApprovals.js'
+import { listCorrections } from './features/approvals/correctionsApi.js'
+import { ConsoleNav, type NavGroup } from './shell/ConsoleNav.js'
 import { TrainingSiteApproval } from './features/training/TrainingSiteApproval.js'
 import { TrainingManage } from './features/training/TrainingManage.js'
 import { CompanyManagement } from './features/platform/CompanyManagement.js'
@@ -45,7 +49,7 @@ import type { Session } from './features/auth/authTypes.js'
 type Tab =
   | 'opsdash' | 'companies' | 'contracts' | 'seccheck' | 'platnotice'
   | 'dashboard' | 'staffreg' | 'staffprofile'
-  | 'leaveapprove' | 'trmanage' | 'jyoban' | 'board'
+  | 'leaveapprove' | 'trmanage' | 'jyoban' | 'board' | 'sitetoday' | 'approvals'
   | 'sreport' | 'report' | 'output' | 'month' | 'list' | 'import' | 'risk'
   | 'shift' | 'assign' | 'placement' | 'ai' | 'labor' | 'leave' | 'trapply'
   | 'constraint' | 'template' | 'education' | 'edudocs' | 'notify'
@@ -58,12 +62,14 @@ const TABS: { key: Tab; label: string; cap: Capability }[] = [
   { key: 'contracts', label: '契約状況', cap: 'contract_status' },
   { key: 'seccheck', label: 'セキュリティチェック', cap: 'security_check' },
   { key: 'platnotice', label: 'お知らせ', cap: 'platform_notice' },
-  // 上番報告（本日の現場一覧は全ロール共通の入口なので先頭）
-  { key: 'board', label: '本日の現場一覧', cap: 'jyoban_board' },
+  // 上番報告（上番ボードは全ロール共通の入口なので先頭。現場PCでは「現場の今日」）
+  { key: 'board', label: '上番ボード', cap: 'jyoban_board' },
+  { key: 'sitetoday', label: '現場の今日', cap: 'jyoban_board' },
+  { key: 'approvals', label: '申請・訂正の承認', cap: 'correction_approval' },
   // 会社
   { key: 'leaveapprove', label: '有給確認', cap: 'leave_approval' },
   { key: 'trmanage', label: '講習会管理', cap: 'training_manage' },
-  { key: 'jyoban', label: '上番報告設定', cap: 'jyoban_settings' },
+  { key: 'jyoban', label: '現場の設定', cap: 'jyoban_settings' },
   // 現場
   { key: 'dashboard', label: 'ダッシュボード', cap: 'dashboard' },
   { key: 'staffprofile', label: '勤務員の個人情報', cap: 'staff_profile' },
@@ -96,7 +102,9 @@ export function App({ session, onLogout }: { session?: Session; onLogout?: () =>
   // 現場ログインの実コードを各API(staff/leave)のRPCスコープに反映。
   useMemo(() => setSiteCodes(session?.companyCode, session?.siteCode), [session?.companyCode, session?.siteCode])
   const caps = useMemo(() => new Set(capabilitiesFor(role, OPERATION_MODE)), [role])
-  const tabs = useMemo(() => TABS.filter((t) => caps.has(t.cap)), [caps])
+  const tabs = useMemo(() => TABS
+    .filter((t) => caps.has(t.cap) && !(role === 'site_operator' && t.key === 'sitetoday'))
+    .map((t) => (role === 'site_operator' && t.key === 'board' ? { ...t, label: '現場の今日' } : t)), [caps, role])
 
   const [tab, setTab] = useState<Tab>(() => tabs[0]?.key ?? 'sreport')
   // 複数現場を担当する社員/役員向け: ログイン後に担当現場を切替（担当外は表示しない）。
@@ -105,47 +113,63 @@ export function App({ session, onLogout }: { session?: Session; onLogout?: () =>
   // 制約は「制約」タブと「AIシフト」タブで共有する（NL構造化→エディタ反映を体現）。
   const [constraints, setConstraints] = useState<ConstraintDef[]>(() => demoConstraints())
 
+  const [focusSite, setFocusSite] = useState<string | null>(null)
+  const [badges, setBadges] = useState<{ board?: number; approvals?: number }>({})
+  const realm = role === 'site_operator' ? 'site' : 'company'
+  // 承認待ちの件数をメニューに出す（画面を開く前から。60秒ごと）
+  useEffect(() => {
+    if (!caps.has('correction_approval') || !isSupabaseConfigured()) return
+    const load = (): void => { void listCorrections(realm, 'open').then((l) => setBadges((b) => ({ ...b, approvals: l.length }))).catch(() => undefined) }
+    load(); const t = setInterval(load, 60000); return () => clearInterval(t)
+  }, [caps, realm])
   const roleLabel: Record<string, string> = ROLE_LABEL
   const allow = (t: Tab): boolean => tabs.some((x) => x.key === t)
+  const GROUP: Partial<Record<Tab, string>> = {
+    board: '毎日の運用', sitetoday: '毎日の運用', approvals: '毎日の運用', staffprofile: '毎日の運用', staffreg: '毎日の運用', leaveapprove: '毎日の運用',
+    jyoban: '管理設定', opsdash: '運営', companies: '運営', contracts: '運営', seccheck: '運営', platnotice: '運営',
+  }
+  const navGroups: NavGroup[] = useMemo(() => {
+    const order = ['毎日の運用', '管理設定', '運営', 'その他の機能']
+    const by = new Map<string, NavGroup['items']>()
+    for (const t of tabs) {
+      const g = GROUP[t.key] ?? 'その他の機能'
+      const badge = t.key === 'board' ? badges.board : t.key === 'approvals' ? badges.approvals : undefined
+      by.set(g, [...(by.get(g) ?? []), { key: t.key, label: t.label, badge }])
+    }
+    return order.filter((g) => by.has(g)).map((g) => ({ title: g, items: by.get(g) ?? [] }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabs, badges])
 
   return (
     <div className="app-shell">
-      <nav className="app-nav" aria-label="サイドナビ">
-        <img src="/logo-full.png" alt="MAMOR-AI" className="app-logo-img" />
-        {session && (
-          <div className="nav-session">
-            <span className="nav-role">{roleLabel[role] ?? role}</span>
-            {assignedSites.length > 1 && (
-              <select className="nav-siteswitch" aria-label="担当現場を切替" value={currentSite} onChange={(e) => setCurrentSite(e.target.value)}>
-                {assignedSites.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-            )}
-            {session.siteCode && <span className="nav-scope">現場 {session.siteCode}</span>}
-            {session.email && <span className="nav-scope">{session.email}</span>}
-            {onLogout && <button type="button" className="nav-logout" onClick={onLogout}>ログアウト</button>}
-          </div>
-        )}
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            className={`nav-item${tab === t.key ? ' active' : ''}`}
-            aria-current={tab === t.key ? 'page' : undefined}
-            onClick={() => setTab(t.key)}
-          >
-            {t.label}
-          </button>
-        ))}
-        <span className="nav-note">MAMOR-AI / {APP_VERSION} / DB接続: <b>{isSupabaseConfigured() ? 'ON（本番DB）' : 'OFF（デモ）'}</b> / {tabs.length}機能{JYOBAN_ONLY ? '（上下番のみ運用中）' : ''}</span>
-      </nav>
-      <main className="app-main" id="main">
+      <ConsoleNav
+        groups={navGroups}
+        active={tab}
+        onPick={(k) => { if (k !== 'sitetoday') setFocusSite(null); setTab(k as Tab) }}
+        roleLabel={roleLabel[role] ?? role}
+        who={session?.email}
+        sub={session?.siteCode ? `現場 ${session.siteCode}` : undefined}
+        siteSwitch={assignedSites.length > 1 ? { sites: assignedSites, value: currentSite, onChange: setCurrentSite } : undefined}
+        onLogout={onLogout}
+        foot={`${APP_VERSION} / DB接続: ${isSupabaseConfigured() ? 'ON（本番DB）' : 'OFF（デモ）'}${JYOBAN_ONLY ? '（上下番のみ運用中）' : ''}`}
+      />
+      <main className={`app-main${tab === 'board' && role !== 'site_operator' || tab === 'approvals' ? ' app-main-flush' : ''}`} id="main">
         {tabs.length === 0 && (
           <div className="card"><div className="card-b">
             <h1>いまは上下番の運用だけを行っています</h1>
             <p className="muted">この役割で使う画面は、上下番以外の機能を再開したときに使えるようになります。</p>
           </div></div>
         )}
-        {tab === 'board' && allow('board') && <JyobanBoard realm={role === 'site_operator' ? 'site' : 'company'} />}
+        {tab === 'board' && allow('board') && (role === 'site_operator'
+          ? <JyobanBoard realm="site" title="現場の今日" />
+          : <PcBoard onOpenSite={(id) => { setFocusSite(id); setTab('sitetoday') }} onOpenApprovals={() => setTab('approvals')} onBadges={(b) => setBadges((x) => (x.board === b.board && x.approvals === b.approvals ? x : { ...x, ...b }))} />)}
+        {tab === 'sitetoday' && allow('sitetoday') && (
+          <div>
+            {focusSite && <p className="muted" style={{ marginBottom: 8 }}>1つの現場だけを表示しています。<button type="button" className="btn-sm" onClick={() => setFocusSite(null)}>すべての現場を表示</button></p>}
+            <JyobanBoard realm="company" siteId={focusSite} title="現場の今日" />
+          </div>
+        )}
+        {tab === 'approvals' && allow('approvals') && <PcApprovals realm={realm} onBadges={(n) => setBadges((x) => (x.approvals === n ? x : { ...x, approvals: n }))} />}
         {tab === 'opsdash' && allow('opsdash') && <OpsDashboard />}
         {tab === 'companies' && allow('companies') && <CompanyManagement />}
         {tab === 'contracts' && allow('contracts') && <ContractStatus />}

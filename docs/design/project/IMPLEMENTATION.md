@@ -19,5 +19,17 @@
 - NFC タグには、現場の QR と同じ URL（`/app/r/<トークン>`）を書き込む。かざすだけで勤務用の画面が開く（iPhone でも使える）。
 - 運用モード `VITE_OPERATION_MODE` で隠している機能は、隠したまま。
 
-## 管理コンソール（これから）
-PcBoard → PcApprovals → PcRoles の順。ロールは PcRoles の表を初期値にして、RLS とメニュー表示の両方に反映する案を先に出す。
+## 管理コンソール（`apps/desktop/src/`）
+| 画面 | 実装 | 状態 |
+| --- | --- | --- |
+| PcNav（左メニュー） | `shell/ConsoleNav.tsx`、`styles/console.css`、`App.tsx` | 済み。白地、「毎日の運用」「管理設定」などのまとまり、件数のバッジ（未上番・承認待ち） |
+| PcBoard（上番ボード） | `features/jyoban/PcBoard.tsx`、`boardSummary.ts` | 済み。本社PC・管理者・支店。指標6つ、現場ごとの状態、「対応が必要」。判定は `computeCrewStatus`（足し合わせるだけ）。**「現場責任者」の列は、現場ごとの責任者のデータがないため出していない**（PcSiteSettings で現場の設定に責任者を持たせたあと追加）。電話は `tel:` のリンク。「自動SMSの送信済み」は、通知の台帳を読む仕組みが要るため未対応 |
+| PcSite（現場の今日） | `features/jyoban/JyobanBoard.tsx`（勤務枠ごとの詳細・訂正・確認済み） | 既存の画面を流用。上番ボードの行から、その現場だけ開く。「代わりの手配」「業務指示」「今週の配置」は未実装（後回し） |
+| PcApprovals（申請・訂正の承認） | `features/approvals/`、`0420_correction_approvals.sql` | 済み（訂正の依頼）。現場責任者の確認 → 本社の承認。承認すると、元の記録に取り消しが付き、新しい記録が足される。**休暇は、既存の「有給確認」画面のまま**（ロールの整理後に統合） |
+| PcRoles（権限ロール設定） | — | **これから。権限の表を DB に持たせ、RLS とメニューの両方に反映する案を先に出す** |
+| PcSiteSettings・PcPoints | `JyobanSettings.tsx`（ラベルのみ「現場の設定」） | 後回し |
+
+### 承認の権限（0420）
+- 現場責任者の確認: 現場PC（自現場）／支店（担当現場）／本社PC・管理者。差し戻しは理由が必須。
+- 本社の承認: 本社PC・管理者だけ。承認で、`jyoban_do_void` ＋ `jyoban_do_add`（0413）を呼ぶ。勤務枠が特定できなければエラー。
+- 教育センター・他社・匿名は、見られず、操作できない。
