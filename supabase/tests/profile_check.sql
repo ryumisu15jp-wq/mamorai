@@ -48,6 +48,8 @@ grant insert, select on t_r to anon, authenticated;
 create table t_v(k text, v text);
 grant insert, select on t_v to anon, authenticated;
 
+-- 既定では現場PCはスタッフ情報を見られない（表: 現場PC=使えない）。現場PCの閲覧の流れを検査するため、この会社だけ「閲覧」に上書きする
+insert into role_permission_overrides(company_id, feature, role, level) values ('a0000000-0000-0000-0000-00000000000a','staff_info','site_operator','V');
 -- 承認済みの前提データ（スーパーユーザーで投入）: 90001 の基本情報・顔写真・資格1件（証書の写真つき）
 insert into staff_profiles(staff_id, company_id, furigana, postal_code, address) values
  ('5a000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-00000000000a','しけん いちろう','100-0001','架空県架空市1-2-3');
@@ -177,10 +179,11 @@ do $$ declare n int := 0; begin
   insert into t_r values (14,'支店は担当現場の勤務員だけ', n = 1 and (company_staff_profile('90002')->>'name') = '試験 二郎', n::text);
 exception when others then insert into t_r values (14,'支店は担当現場の勤務員だけ', false, sqlerrm); end $$;
 select set_config('request.jwt.claim.sub', '11111111-0000-0000-0000-000000000004', false);
-do $$ begin
-  perform company_staff_profile('90001');
-  insert into t_r values (15,'教育センターは見られない', false, 'ok?');
-exception when others then insert into t_r values (15,'教育センターは見られない', sqlerrm like '%見られる勤務員ではありません%', sqlerrm); end $$;
+do $$ declare n int := 0; begin
+  begin perform company_staff_id_doc('90001', 'license'); exception when others then if sqlerrm like '%見られる勤務員ではありません%' then n := n + 1; end if; end;
+  insert into t_r values (15,'教育部は個人情報を閲覧できる（表: 閲覧）が、本人確認資料の写真は見られない',
+    (company_staff_profile('90001')->>'name') = '試験 一郎' and n = 1, n::text);
+exception when others then insert into t_r values (15,'教育部は個人情報を閲覧できる（表: 閲覧）が、本人確認資料の写真は見られない', false, sqlerrm); end $$;
 select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000001', false);
 do $$ begin
   perform company_staff_profile('90001');
@@ -214,8 +217,8 @@ do $$ declare l jsonb; begin
 exception when others then insert into t_r values (20,'支店の一覧は担当現場の勤務員だけ', false, sqlerrm); end $$;
 select set_config('request.jwt.claim.sub', '11111111-0000-0000-0000-000000000004', false);
 do $$ begin
-  insert into t_r values (21,'教育センターの一覧は空', jsonb_array_length(company_list_staff()) = 0, '');
-exception when others then insert into t_r values (21,'教育センターの一覧は空', false, sqlerrm); end $$;
+  insert into t_r values (21,'教育部の一覧は自社の全勤務員（表: 閲覧）', jsonb_array_length(company_list_staff()) = 3, '');
+exception when others then insert into t_r values (21,'教育部の一覧は自社の全勤務員（表: 閲覧）', false, sqlerrm); end $$;
 select set_config('request.jwt.claim.sub', '11111111-0000-0000-0000-000000000002', false);
 do $$ begin
   perform company_staff_view_log('90001');
@@ -230,16 +233,13 @@ reset role;
 
 -- 25〜 申請の承認（0417）
 set role authenticated;
--- 25 支店（担当=A-02 のみ）: 一覧は担当現場の勤務員の申請だけ。担当外は承認できない。担当内は承認できる
+-- 25 管制（旧・支店。担当=A-02 のみ。表: スタッフ情報は閲覧）: 申請の一覧は空で、承認もできない（承認は編集権限＝本社だけ）
 select set_config('request.jwt.claim.sub', '11111111-0000-0000-0000-000000000003', false);
 do $$ declare l jsonb; n int := 0; begin
   l := company_list_requests();
-  begin perform company_request_decide((select v from t_v where k='r_addr')::uuid, true, null); exception when others then n := n + 1; end;
-  perform company_request_decide((select v from t_v where k='r_addr2')::uuid, true, '確認しました');
-  insert into t_r values (25,'支店は担当現場の勤務員の申請だけ見られて承認でき、担当外は承認できない',
-    jsonb_array_length(l) = 1 and (l->0->>'staff_no') = '90002' and n = 1
-    and (company_staff_profile('90002')->>'address') = '架空県別市1-1-1', l::text);
-exception when others then insert into t_r values (25,'支店は担当現場の勤務員の申請だけ見られて承認でき、担当外は承認できない', false, sqlerrm); end $$;
+  begin perform company_request_decide((select v from t_v where k='r_addr2')::uuid, true, '確認しました'); exception when others then if sqlerrm like '%承認できる申請ではありません%' then n := n + 1; end if; end;
+  insert into t_r values (25,'管制（閲覧）は申請を承認できない（一覧は空）', jsonb_array_length(l) = 0 and n = 1, l::text || ' / ' || n);
+exception when others then insert into t_r values (25,'管制（閲覧）は申請を承認できない（一覧は空）', false, sqlerrm); end $$;
 -- 26 教育センター・他社・anon は一覧が空／承認できない
 select set_config('request.jwt.claim.sub', '11111111-0000-0000-0000-000000000004', false);
 do $$ declare n int := 0; begin
@@ -264,12 +264,12 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-0000-0000-0000-000000000002', false);
 do $$ declare l jsonb; begin
   l := company_list_requests();
-  insert into t_r values (29,'本社PCは自社の申請を変更前の値つきで見られる（支店の承認済み分は含まない）',
-    jsonb_array_length(l) = 6
+  insert into t_r values (29,'本社PCは自社の申請を変更前の値つきで見られる',
+    jsonb_array_length(l) = 7
     and (select e->'current'->>'name' = '試験 一郎' from jsonb_array_elements(l) e where e->>'category' = 'name')
     and (select (e->>'has_image')::boolean from jsonb_array_elements(l) e where e->>'category' = 'face')
     and not (l::text like '%他社%'), jsonb_array_length(l)::text);
-exception when others then insert into t_r values (29,'本社PCは自社の申請を変更前の値つきで見られる（支店の承認済み分は含まない）', false, sqlerrm); end $$;
+exception when others then insert into t_r values (29,'本社PCは自社の申請を変更前の値つきで見られる', false, sqlerrm); end $$;
 do $$ declare n int := 0; j jsonb; begin
   begin perform company_request_decide((select v from t_v where k='r_addr')::uuid, false, '  '); exception when others then n := n + 1; end;
   perform company_request_decide((select v from t_v where k='r_addr')::uuid, false, '住所の番地が読めません');

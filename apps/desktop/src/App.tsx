@@ -23,6 +23,8 @@ import { StaffRegister } from './features/staff/StaffRegister.js'
 import { StaffProfiles } from './features/staff/StaffProfiles.js'
 import { PcBoard } from './features/jyoban/PcBoard.js'
 import { PcApprovals } from './features/approvals/PcApprovals.js'
+import { PcRoles } from './features/roles/PcRoles.js'
+import { loadMyPermissions } from './features/roles/rolesApi.js'
 import { listCorrections } from './features/approvals/correctionsApi.js'
 import { ConsoleNav, type NavGroup } from './shell/ConsoleNav.js'
 import { TrainingSiteApproval } from './features/training/TrainingSiteApproval.js'
@@ -34,7 +36,7 @@ import { SecurityCheck } from './features/platform/SecurityCheck.js'
 import { PlatformNotice } from './features/platform/PlatformNotice.js'
 import { JyobanSettings } from './features/jyoban/JyobanSettings.js'
 import { demoConstraints } from './features/shift/demoShift.js'
-import { capabilitiesFor, ROLE_LABEL, type Capability, type ConstraintDef } from '@mamorai/input-core'
+import { capabilitiesWithPermissions, ROLE_LABEL, type Capability, type ConstraintDef } from '@mamorai/input-core'
 import { OPERATION_MODE, JYOBAN_ONLY } from './shared/operationMode.js'
 import { JyobanBoard } from './features/jyoban/JyobanBoard.js'
 import { setSiteCodes } from './shared/runtimeCtx.js'
@@ -49,7 +51,7 @@ import type { Session } from './features/auth/authTypes.js'
 type Tab =
   | 'opsdash' | 'companies' | 'contracts' | 'seccheck' | 'platnotice'
   | 'dashboard' | 'staffreg' | 'staffprofile'
-  | 'leaveapprove' | 'trmanage' | 'jyoban' | 'board' | 'sitetoday' | 'approvals'
+  | 'leaveapprove' | 'trmanage' | 'jyoban' | 'board' | 'sitetoday' | 'approvals' | 'roles'
   | 'sreport' | 'report' | 'output' | 'month' | 'list' | 'import' | 'risk'
   | 'shift' | 'assign' | 'placement' | 'ai' | 'labor' | 'leave' | 'trapply'
   | 'constraint' | 'template' | 'education' | 'edudocs' | 'notify'
@@ -66,6 +68,7 @@ const TABS: { key: Tab; label: string; cap: Capability }[] = [
   { key: 'board', label: '上番ボード', cap: 'jyoban_board' },
   { key: 'sitetoday', label: '現場の今日', cap: 'jyoban_board' },
   { key: 'approvals', label: '申請・訂正の承認', cap: 'correction_approval' },
+  { key: 'roles', label: '権限ロール設定', cap: 'role_management' },
   // 会社
   { key: 'leaveapprove', label: '有給確認', cap: 'leave_approval' },
   { key: 'trmanage', label: '講習会管理', cap: 'training_manage' },
@@ -101,7 +104,15 @@ export function App({ session, onLogout }: { session?: Session; onLogout?: () =>
   const role = session?.role ?? 'company_admin'
   // 現場ログインの実コードを各API(staff/leave)のRPCスコープに反映。
   useMemo(() => setSiteCodes(session?.companyCode, session?.siteCode), [session?.companyCode, session?.siteCode])
-  const caps = useMemo(() => new Set(capabilitiesFor(role, OPERATION_MODE)), [role])
+  // 権限ロール設定（0421）の表を、メニューに重ねる。取得できない間・デモは、ロール固定のメニュー
+  const [perms, setPerms] = useState<Record<string, string> | null>(null)
+  useEffect(() => {
+    if (role === 'platform_admin') return
+    let live = true
+    void loadMyPermissions(role === 'site_operator' ? 'site' : 'company').then((f) => { if (live) setPerms(f) })
+    return () => { live = false }
+  }, [role])
+  const caps = useMemo(() => new Set(capabilitiesWithPermissions(role, OPERATION_MODE, perms)), [role, perms])
   const tabs = useMemo(() => TABS
     .filter((t) => caps.has(t.cap) && !(role === 'site_operator' && t.key === 'sitetoday'))
     .map((t) => (role === 'site_operator' && t.key === 'board' ? { ...t, label: '現場の今日' } : t)), [caps, role])
@@ -126,7 +137,7 @@ export function App({ session, onLogout }: { session?: Session; onLogout?: () =>
   const allow = (t: Tab): boolean => tabs.some((x) => x.key === t)
   const GROUP: Partial<Record<Tab, string>> = {
     board: '毎日の運用', sitetoday: '毎日の運用', approvals: '毎日の運用', staffprofile: '毎日の運用', staffreg: '毎日の運用', leaveapprove: '毎日の運用',
-    jyoban: '管理設定', opsdash: '運営', companies: '運営', contracts: '運営', seccheck: '運営', platnotice: '運営',
+    jyoban: '管理設定', roles: '管理設定', opsdash: '運営', companies: '運営', contracts: '運営', seccheck: '運営', platnotice: '運営',
   }
   const navGroups: NavGroup[] = useMemo(() => {
     const order = ['毎日の運用', '管理設定', '運営', 'その他の機能']
@@ -153,7 +164,7 @@ export function App({ session, onLogout }: { session?: Session; onLogout?: () =>
         onLogout={onLogout}
         foot={`${APP_VERSION} / DB接続: ${isSupabaseConfigured() ? 'ON（本番DB）' : 'OFF（デモ）'}${JYOBAN_ONLY ? '（上下番のみ運用中）' : ''}`}
       />
-      <main className={`app-main${tab === 'board' && role !== 'site_operator' || tab === 'approvals' ? ' app-main-flush' : ''}`} id="main">
+      <main className={`app-main${tab === 'board' && role !== 'site_operator' || tab === 'approvals' || tab === 'roles' ? ' app-main-flush' : ''}`} id="main">
         {tabs.length === 0 && (
           <div className="card"><div className="card-b">
             <h1>いまは上下番の運用だけを行っています</h1>
@@ -178,6 +189,7 @@ export function App({ session, onLogout }: { session?: Session; onLogout?: () =>
         {tab === 'leaveapprove' && allow('leaveapprove') && <LeaveApproval />}
         {tab === 'trmanage' && allow('trmanage') && <TrainingManage />}
         {tab === 'jyoban' && allow('jyoban') && <JyobanSettings />}
+        {tab === 'roles' && allow('roles') && <PcRoles />}
         {tab === 'dashboard' && allow('dashboard') && <Dashboard onNavigate={setTab} />}
         {tab === 'staffprofile' && allow('staffprofile') && <StaffProfiles isAdmin={role === 'company_admin'} />}
         {tab === 'staffreg' && allow('staffreg') && <StaffRegister />}

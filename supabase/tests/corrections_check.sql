@@ -42,6 +42,10 @@ insert into app_profiles(user_id,role,company_id) values
 insert into app_profile_sites(user_id,site_id,company_id) values
  ('11111111-0000-0000-0000-000000000003','a2000000-0000-0000-0000-000000000002','a0000000-0000-0000-0000-00000000000a');
 grant select on companies, app_profiles, sites to authenticated;
+-- 既定では、現場PCも管制も「訂正の確認」はできない（表: 現場PC=使えない・管制=閲覧）。確認の流れを検査するため、この会社だけ「担当現場のみ」に上書きする
+insert into role_permission_overrides(company_id, feature, role, level) values
+ ('a0000000-0000-0000-0000-00000000000a','requests','site_operator','S'),
+ ('a0000000-0000-0000-0000-00000000000a','requests','company_manager','S');
 create table t_r(n int, name text, ok boolean, detail text);
 grant insert, select on t_r to anon, authenticated;
 create table t_v(k text, v text);
@@ -96,7 +100,7 @@ do $$ declare l jsonb; n int := 0; begin
   l := company_corrections_list('open');
   begin perform company_correction_decide((select v from t_v where k='c_off')::uuid, 'lead', true, null); exception when others then n := n + 1; end;
   perform company_correction_decide((select v from t_v where k='c_b')::uuid, 'lead', true, '確認しました');
-  begin perform company_correction_decide((select v from t_v where k='c_b')::uuid, 'hq', true, null); exception when others then if sqlerrm like '%本社・管理者だけ%' then n := n + 1; end if; end;
+  begin perform company_correction_decide((select v from t_v where k='c_b')::uuid, 'hq', true, null); exception when others then if sqlerrm like '%編集権限のある人（本社）だけ%' then n := n + 1; end if; end;
   insert into t_r values (5,'支店は担当現場の依頼だけ見えて確認でき、本社の承認と担当外はできない',
     jsonb_array_length(l) = 1 and (l->0->>'staff_no') = '90002' and n = 2, l::text || ' / ' || n);
 exception when others then insert into t_r values (5,'支店は担当現場の依頼だけ見えて確認でき、本社の承認と担当外はできない', false, sqlerrm); end $$;

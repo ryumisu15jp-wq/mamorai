@@ -120,3 +120,27 @@
 .pc-btn.primary { background: var(--mm-primary); border-color: var(--mm-primary); color: #fff; }
 .pc-btn.primary:hover { background: var(--mm-primary-hover); }
 .pc-btn:disabled { opacity: .55; cursor: default; }
+
+/* ── 権限ロール設定（PcRoles）── */
+.pc-roles-scroll { overflow-x: auto; }
+.pc-roles { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 13px; }
+.pc-roles th, .pc-roles td { padding: 6px 8px; border-bottom: 1px solid var(--mm-line); text-align: center; }
+.pc-roles thead th { color: var(--mm-sub); font-weight: 600; vertical-align: bottom; }
+.pc-roles thead th small { display: block; font-weight: 400; font-size: 11px; }
+.pc-roles tbody th[scope='row'] { text-align: left; font-weight: 500; color: var(--mm-ink); white-space: nowrap; }
+.pc-roles-grp th { text-align: left; background: var(--mm-bg); color: var(--mm-sub); font-size: 12px; }
+.pc-lv { min-width: 64px; padding: 4px 8px; border-radius: 999px; border: 1px solid transparent; font: inherit; font-size: 12px; cursor: pointer; background: var(--mm-bg); color: var(--mm-sub); }
+.pc-lv:disabled { cursor: default; opacity: .85; }
+.pc-lv-E { background: #E8EEFF; color: var(--mm-primary); font-weight: 600; }
+.pc-lv-S { background: #E6F4EA; color: var(--mm-ok); }
+.pc-lv-M { background: #FFF3E0; color: var(--mm-warn); }
+.pc-lv-V { background: var(--mm-bg); color: var(--mm-ink); }
+.pc-lv-N { background: transparent; color: #9CA3AF; }
+.pc-lv.is-custom { border-color: var(--mm-primary); }
+.pc-lv.is-changed { border-color: var(--mm-warn); box-shadow: 0 0 0 2px #FFE7C2; }
+.pc-roles-legend { margin: 12px 0 0; font-size: 12px; color: var(--mm-sub); }
+.pc-roles-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 12px; }
+.pc-roles-actions > span { margin-right: auto; font-size: 13px; color: var(--mm-sub); }
+.pc-roles-hist { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--mm-sub); }
+.pc-roles-hist li { padding: 6px 0; border-bottom: 1px solid var(--mm-line); }
+.pc-h2 { font-size: 15px; font-weight: 700; margin: 0 0 8px; }

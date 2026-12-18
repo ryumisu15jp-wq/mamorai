@@ -145,3 +145,38 @@ export function capabilitiesFor(role: AuthRole, mode: OperationMode): Capability
   const all = capabilitiesForRole(role)
   return mode === 'full' ? all : all.filter((c) => JYOBAN_ONLY_CAPABILITIES.includes(c))
 }
+
+// ── 権限ロール設定（0421）: DB の表を初期値とし、会社ごとの上書きをメニューに反映する ──
+/** 権限の段階。E 編集 / S 担当現場のみ / M 本人のみ / V 閲覧 / N なし。 */
+export type PermLevel = 'E' | 'S' | 'M' | 'V' | 'N'
+
+/** 権限ロール設定（DBの perm_features）で決まる capability。ここにないものはロール固定。 */
+const PERMISSION_DRIVEN: ReadonlyArray<{ feature: string; caps: Capability[] }> = [
+  { feature: 'board', caps: ['jyoban_board'] },
+  { feature: 'requests', caps: ['correction_approval', 'leave_approval'] },
+  { feature: 'staff_info', caps: ['staff_profile'] },
+  { feature: 'site_settings', caps: ['jyoban_settings'] },
+  { feature: 'roles', caps: ['role_management'] },
+]
+
+/**
+ * ロールの固定の機能に、DBの権限表（company_my_permissions / sitepc_my_permissions の features）を重ねる。
+ * 表の対象の機能は「N 以外」で出す。表に値がない（未取得・デモ）ときは固定のまま。画面の出し分けのみで、実際の可否はDB側で判定する。
+ */
+export function capabilitiesWithPermissions(role: AuthRole, mode: OperationMode, features: Record<string, string> | null | undefined): Capability[] {
+  const base = capabilitiesFor(role, mode)
+  if (features === null || features === undefined) return base
+  const allowed = new Set<Capability>(capabilitiesForRole(role).filter((c) => !PERMISSION_DRIVEN.some((p) => p.caps.includes(c))))
+  const out = new Set<Capability>()
+  for (const c of base) if (allowed.has(c)) out.add(c)
+  for (const p of PERMISSION_DRIVEN) {
+    const lv = features[p.feature]
+    if (lv === undefined || lv === 'N') continue
+    for (const c of p.caps) {
+      // 休暇の承認は会社の画面だけ（現場PCは別機能）
+      if (c === 'leave_approval' && role === 'site_operator') continue
+      if (mode === 'full' || JYOBAN_ONLY_CAPABILITIES.includes(c)) out.add(c)
+    }
+  }
+  return [...out]
+}
