@@ -1,17 +1,17 @@
 /* NFR-02: タップ領域 最小44px / 本文フォント16px。PC WebView2 前提。 */
 :root {
-  /* デザイントークン（docs/design/ui-2026-11/design-tokens.css）に合わせた値 */
-  --bl: #1E3A5F;   /* 主色（紺）。旧：明るい青 */
-  --bll: #E8EEF5;
-  --navy: #1E3A5F;
-  --navy2: #1E3A5F;
-  --g: #047857;
-  --r: #B91C1C;
-  --am: #C2410C;
-  --bd: #E2E8F0;
-  --t1: #111827;
-  --t3: #4B5563;
-  --bg: #F4F6F9;
+  /* 値は src/styles/tokens.css（デザインキャンバスのトークン）。旧名は既存の画面がそのまま使えるように対応づけたもの */
+  --bl: var(--mm-primary);
+  --bll: var(--mm-primary-soft);
+  --navy: var(--mm-primary);
+  --navy2: var(--mm-primary);
+  --g: var(--mm-ok);
+  --r: var(--mm-danger);
+  --am: var(--mm-warn);
+  --bd: var(--mm-line-2);
+  --t1: var(--mm-ink);
+  --t3: var(--mm-sub-2);
+  --bg: var(--mm-bg);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -24,18 +24,8 @@ body {
 }
 
 .app-shell { display: flex; min-height: 100vh; }
-.app-nav {
-  width: 232px; background: var(--navy); color: #D6DEE8;
-  padding: 20px 14px; display: flex; flex-direction: column; gap: 12px;
-}
 .app-logo { font-weight: 800; font-size: 18px; color: #fff; letter-spacing: .04em; }
 .app-logo-img { display: block; width: 100%; max-width: 184px; height: auto; margin: 2px 0 6px; }
-.nav-item {
-  color: #D6DEE8; text-decoration: none; padding: 12px 12px; border-radius: 6px;
-  min-height: 44px; display: flex; align-items: center;
-}
-.nav-item.active { background: #2B4C75; color: #fff; box-shadow: inset 3px 0 0 #10B981; }
-.nav-note { margin-top: auto; font-size: 12px; color: #A9B8CB; line-height: 1.5; }
 
 .app-main { flex: 1; padding: 24px 32px; max-width: 1680px; }
 
@@ -368,7 +358,7 @@ body {
 /* ── [Auth] 3系統ログイン ── */
 .auth-page {
   min-height: 100vh; display: flex; align-items: center; justify-content: center;
-  background: var(--navy);
+  background: var(--mm-bg);
   padding: 24px;
 }
 .auth-card {
@@ -632,3 +622,11 @@ body {
 .sp-h { font-size: 15px; margin: 16px 0 8px; }
 .sp-cred { max-width: 220px; max-height: 160px; border: 1px solid var(--bd); border-radius: 6px; }
 .sp-log { margin-top: 16px; }
+.sp-career { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.7; }
+.sp-docs { display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.ap-box { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--bd); }
+.ap-box:first-child { border-top: none; }
+.ap-main { font-size: 14px; }
+.ap-diff { font-size: 13px; color: var(--t3); margin-top: 4px; }
+.ap-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ap-reject { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

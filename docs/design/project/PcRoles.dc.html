@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>権限ロール設定（PC）</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Inter:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans JP',sans-serif;color:#111827}
+.num{font-family:'Inter',sans-serif;font-variant-numeric:tabular-nums}
+.card{background:#FFFFFF;border:1px solid #EDEFF3;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-weight:500;color:#6B7280;font-size:12px;padding:10px 6px;border-bottom:1px solid #EDEFF3;text-align:center;vertical-align:bottom}
+td{height:38px;padding:0 6px;border-bottom:1px solid #F1F3F6;text-align:center}
+td.f{text-align:left;padding-left:18px;color:#111827}
+tr.g td{height:30px;background:#FAFBFC;text-align:left;padding-left:18px;font-size:12px;font-weight:700;color:#6B7280}
+.cell{min-width:72px;min-height:28px;padding:0 8px;border-radius:999px;border:0;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.lg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#4B5563}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.btn{min-height:40px;padding:0 18px;border-radius:8px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; display: flex; background: #F7F8FA; overflow: hidden">
+<dc-import name="PcNav" active="role" role="honbu" hint-size="220px,900px"></dc-import>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<header style="flex: none; padding: 18px 36px 16px; background: #FFFFFF; border-bottom: 1px solid #EDEFF3">
+<div style="font-size: 12px; color: #6B7280; margin-bottom: 6px">管理コンソール <span aria-hidden="true">›</span> <b style="color: #111827; font-weight: 500">権限ロール設定</b></div>
+<div style="display: flex; align-items: center; gap: 16px; min-height: 44px">
+<div><h1 style="margin: 0; font-size: 26px; font-weight: 700">権限ロール設定</h1><p style="margin: 4px 0 0; font-size: 13px; color: #6B7280">ロールごとに、見られる画面とできる操作を決めます。表のボタンを押すと切りかわります。</p></div>
+<span style="margin-left: auto; font-size: 13px; color: {{noteColor}}">{{note}}</span>
+<button type="button" class="btn" style="background: #FFFFFF; color: #111827; border: 1px solid #D5DBE5">キャンセル</button>
+<button type="button" class="btn" onClick="{{save}}" style="background: #2F5BEA; color: #FFFFFF; border: 0">変更を保存</button>
+</div>
+</header>
+<main style="flex: 1; min-height: 0; padding: 20px 36px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 18px; align-items: center">
+<span class="lg"><i style="background: #2F5BEA"></i>編集できる</span>
+<span class="lg"><i style="background: #DCE6FF"></i>担当現場のみ</span>
+<span class="lg"><i style="background: #DDF3E6"></i>本人の分のみ</span>
+<span class="lg"><i style="background: #EEF1F5"></i>見るだけ</span>
+<span class="lg"><i style="background: #FFFFFF; border: 1px solid #D5DBE5"></i>使えない</span>
+<span style="margin-left: auto; font-size: 12px; color: #6B7280">「権限ロール設定」を変えられるのは本部だけです</span>
+</div>
+<section class="card" style="overflow: hidden" aria-label="ロールと権限の表">
+<table>
+<thead><tr>
+<th style="text-align: left; padding-left: 18px; width: 230px">機能</th>
+<sc-for list="{{roles}}" as="r" hint-placeholder-count="7">
+<th><b style="display: block; font-size: 13px; color: #111827">{{r.name}}</b><span class="num">{{r.n}}</span><span style="display: block; font-size: 11px; color: #6B7280; margin-top: 2px">{{r.use}}</span></th>
+</sc-for>
+</tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="w" hint-placeholder-count="17">
+<tr class="{{w.cls}}">
+<td class="f" colspan="{{w.span}}">{{w.label}}</td>
+<sc-for list="{{w.cells}}" as="c" hint-placeholder-count="7">
+<td><button type="button" class="cell" style="{{c.style}}" onClick="{{c.cycle}}" aria-label="{{c.aria}}">{{c.text}}</button></td>
+</sc-for>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.state || {};
+const over = s.over || {};
+const roles = [
+['勤務員', 128, 'スマホアプリ'],
+['現場PC', 9, '現場の共用PC'],
+['現場責任者', 14, 'スマホ・PC'],
+['本社', 6, '人事・総務・経理'],
+['管制', 4, '当日の運用'],
+['本部', 2, 'システム管理'],
+['教育部', 3, '新任・現任教育']
+].map(([name, n, use]) => ({ name, n: n + '名', use }));
+const L = { E: '編集', S: '担当現場', M: '本人', V: '閲覧', N: '—' };
+const ST = {
+E: 'background: #2F5BEA; color: #FFFFFF',
+S: 'background: #DCE6FF; color: #1D3A85',
+M: 'background: #DDF3E6; color: #0F5A2C',
+V: 'background: #EEF1F5; color: #4B5563',
+N: 'background: #FFFFFF; color: #9AA3B5; box-shadow: inset 0 0 0 1px #E3E7EE'
+};
+const order = ['E', 'S', 'M', 'V', 'N'];
+const groups = [
+['勤務・上下番', [
+['上番・下番の打刻', 'MSSNNNN'],
+['上番ボード（現場の状況）', 'NSSVEVN'],
+['勤務表（シフト）', 'MVSEEVN'],
+['訂正・休暇の申請と承認', 'MNSEVVN']
+]],
+['現場', [
+['業務指示の送信', 'NNSNEVN'],
+['現場の設定（NFC・人数・昼食代）', 'NNSEVEN']
+]],
+['人・ポイント', [
+['スタッフ情報（個人情報）', 'MNVEVVV'],
+['ポイントの付与', 'NNNEEVN'],
+['ポイントの予算・交換品', 'NNNEVEN']
+]],
+['教育', [
+['動画研修・理解度テストの受講', 'MNMMMMM'],
+['研修の作成・現任教育の日程', 'NNNVNVE'],
+['受講記録・教育時間', 'MNSVNVE']
+]],
+['管理', [
+['権限ロール設定', 'NNNVNEN']
+]]
+];
+const rows = [];
+groups.forEach(([g, items]) => {
+rows.push({ cls: 'g', span: 8, label: g, cells: [] });
+items.forEach(([label, code]) => {
+const cells = code.split('').map((d, i) => {
+const k = label + i;
+const v = over[k] || d;
+return {
+text: L[v], style: ST[v], aria: label + ' ・ ' + roles[i].name + '：' + L[v],
+cycle: () => this.setState({ over: { ...over, [k]: order[(order.indexOf(v) + 1) % order.length] }, saved: false })
+};
+});
+rows.push({ cls: '', span: 1, label, cells });
+});
+});
+const changed = Object.keys(over).length;
+return {
+roles, rows,
+note: s.saved ? '保存しました' : (changed ? changed + '件の変更があります' : ''),
+noteColor: s.saved ? '#157F3D' : '#B4530A',
+save: () => this.setState({ saved: true })
+};
+}
+}
+</script>
+</body>
+</html>

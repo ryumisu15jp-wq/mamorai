@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>PCの左メニュー</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Inter:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans JP',sans-serif}
+.nv a{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;margin:2px 12px;border-radius:8px;font-size:13px;text-decoration:none;color:#4B5563}
+.nv a.on{background:#EEF3FF;color:#2F5BEA;font-weight:700}
+.nv svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sec{font-size:11px;color:#6B7280;padding:14px 24px 4px}
+.bd{margin-left:auto;font-family:'Inter',sans-serif;font-size:11px;font-weight:700;background:#FDECEC;color:#B42318;border-radius:999px;padding:1px 7px}
+.bd.o{background:#FFF3E6;color:#8A3F06}
+</style>
+</helmet>
+<nav class="nv" aria-label="管理メニュー" style="width: 220px; height: 900px; box-sizing: border-box; display: flex; flex-direction: column; background: #FFFFFF; border-right: 1px solid #EDEFF3; padding: 26px 0 18px; font-family: 'Noto Sans JP', sans-serif; color: #111827">
+<div style="padding: 0 24px 10px"><b style="font-size: 18px; letter-spacing: .02em">MAMOR-AI</b><div style="font-size: 11px; color: #6B7280; margin-top: 2px">管理コンソール</div></div>
+<div class="sec">毎日の運用</div>
+<a href="PcBoard.dc.html" class="{{c.board}}"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="4" width="7" height="7" rx="1.5"/><rect x="13.5" y="4" width="7" height="7" rx="1.5"/><rect x="3.5" y="14" width="7" height="6" rx="1.5"/><rect x="13.5" y="14" width="7" height="6" rx="1.5"/></svg>上番ボード<span class="bd">3</span></a>
+<a href="PcSite.dc.html" class="{{c.site}}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12H3zM9 21v-6h6v6"/></svg>現場の今日</a>
+<a href="PcApprovals.dc.html" class="{{c.req}}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20.5H6z"/><path d="M9 13l2 2 4-4"/></svg>申請・訂正の承認<span class="bd o">4</span></a>
+<a href="PcPoints.dc.html" class="{{c.pt}}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg>ポイント付与</a>
+<div class="sec">管理設定</div>
+<a href="PcSiteSettings.dc.html" class="{{c.set}}"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>現場の設定</a>
+<a href="PcRoles.dc.html" class="{{c.role}}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>権限ロール設定</a>
+<div style="margin-top: auto; margin: auto 12px 0; padding: 12px; border-top: 1px solid #EDEFF3">
+<b style="font-size: 13px">［氏名］</b>
+<div style="font-size: 11px; color: #6B7280">{{roleLabel}}</div>
+</div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["board","site","req","pt","set","role"],"default":"board"},"role":{"editor":"enum","options":["hq","control","site","honbu"],"default":"control"},"$preview":{"width":220,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const a = this.props.active ?? 'board';
+const c = {};
+['board','site','req','pt','set','role'].forEach((k) => { c[k] = k === a ? 'on' : ''; });
+const L = { hq: '本社（人事・総務）', control: '管制', site: '現場責任者 ・ 担当3現場', honbu: '本部（システム管理）' };
+return { c, roleLabel: L[this.props.role ?? 'control'] || '管制' };
+}
+}
+</script>
+</body>
+</html>

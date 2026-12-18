@@ -52,6 +52,7 @@ export type Capability =
   | 'leave_site_approval'// 有給申請の一次承認（現場）
   | 'leave_approval'     // 有給申請の最終確認/承認（会社）
   | 'staff_register'     // 勤務員登録（現場）
+  | 'correction_approval' // 上下番の訂正の依頼の確認・承認（現場PC＝現場責任者の確認／支店・管理者・本社PC＝確認と承認）
   | 'staff_profile'      // 勤務員の個人情報の閲覧（本社PC・支店・管理者。現場PCは勤務員登録の中から開く）
   | 'training_apply'     // 講習会・研修の参加申込（勤務員PWA）
   | 'training_site_approval' // 講習会申込の一次承認（現場）
@@ -69,15 +70,15 @@ export type Capability =
 // ── コンソール別 機能セット ──
 /** 現場(施設): 運用ほぼ全て＋有給申請・講習会参加申込 */
 const SITE: Capability[] = [
-  'dashboard', 'jyoban_board', 'staff_register', 'daily_report', 'monthly', 'report_list', 'report_import', 'output',
+  'dashboard', 'jyoban_board', 'correction_approval', 'staff_register', 'daily_report', 'monthly', 'report_list', 'report_import', 'output',
   'shift', 'assignment', 'placement', 'ai_shift', 'labor', 'risk', 'notify', 'education', 'edu_docs',
   'leave_site_approval', 'training_site_approval',
 ]
 /** 本社PC: 上下番の受付と未報告の対応・お知らせ。設定やアカウントは触らない */
-const HQ: Capability[] = ['jyoban_board', 'staff_profile', 'notify']
+const HQ: Capability[] = ['jyoban_board', 'correction_approval', 'staff_profile', 'notify']
 /** 支店・権限者: 担当現場の上番確認・承認・設定（日報入力やシフト作成は現場が実施） */
 const MANAGER: Capability[] = [
-  'jyoban_board', 'staff_profile', 'leave_approval', 'training_manage', 'education', 'edu_docs', 'constraint', 'template', 'notify',
+  'jyoban_board', 'correction_approval', 'staff_profile', 'leave_approval', 'training_manage', 'education', 'edu_docs', 'constraint', 'template', 'notify',
   'jyoban_settings',
 ]
 /** 管理者: 支店・権限者の機能＋アカウントと権限の管理 */
@@ -131,7 +132,7 @@ export type OperationMode = 'jyoban_only' | 'full'
 
 /** 上下番だけの運用で使う機能（一覧・設定・勤務員登録とPIN・運営の管理画面）。それ以外は画面から外す（データと仕組みは残す）。 */
 export const JYOBAN_ONLY_CAPABILITIES: readonly Capability[] = [
-  'jyoban_board', 'jyoban_settings', 'staff_register', 'staff_profile', 'role_management', ...PLATFORM,
+  'jyoban_board', 'correction_approval', 'jyoban_settings', 'staff_register', 'staff_profile', 'role_management', ...PLATFORM,
 ]
 
 /** 環境変数などの値から運用モードを決める。明示的に 'full' のときだけ全機能（既定は上下番だけ）。 */
@@ -143,4 +144,39 @@ export function parseOperationMode(v: unknown): OperationMode {
 export function capabilitiesFor(role: AuthRole, mode: OperationMode): Capability[] {
   const all = capabilitiesForRole(role)
   return mode === 'full' ? all : all.filter((c) => JYOBAN_ONLY_CAPABILITIES.includes(c))
+}
+
+// ── 権限ロール設定（0421）: DB の表を初期値とし、会社ごとの上書きをメニューに反映する ──
+/** 権限の段階。E 編集 / S 担当現場のみ / M 本人のみ / V 閲覧 / N なし。 */
+export type PermLevel = 'E' | 'S' | 'M' | 'V' | 'N'
+
+/** 権限ロール設定（DBの perm_features）で決まる capability。ここにないものはロール固定。 */
+const PERMISSION_DRIVEN: ReadonlyArray<{ feature: string; caps: Capability[] }> = [
+  { feature: 'board', caps: ['jyoban_board'] },
+  { feature: 'requests', caps: ['correction_approval', 'leave_approval'] },
+  { feature: 'staff_info', caps: ['staff_profile'] },
+  { feature: 'site_settings', caps: ['jyoban_settings'] },
+  { feature: 'roles', caps: ['role_management'] },
+]
+
+/**
+ * ロールの固定の機能に、DBの権限表（company_my_permissions / sitepc_my_permissions の features）を重ねる。
+ * 表の対象の機能は「N 以外」で出す。表に値がない（未取得・デモ）ときは固定のまま。画面の出し分けのみで、実際の可否はDB側で判定する。
+ */
+export function capabilitiesWithPermissions(role: AuthRole, mode: OperationMode, features: Record<string, string> | null | undefined): Capability[] {
+  const base = capabilitiesFor(role, mode)
+  if (features === null || features === undefined) return base
+  const allowed = new Set<Capability>(capabilitiesForRole(role).filter((c) => !PERMISSION_DRIVEN.some((p) => p.caps.includes(c))))
+  const out = new Set<Capability>()
+  for (const c of base) if (allowed.has(c)) out.add(c)
+  for (const p of PERMISSION_DRIVEN) {
+    const lv = features[p.feature]
+    if (lv === undefined || lv === 'N') continue
+    for (const c of p.caps) {
+      // 休暇の承認は会社の画面だけ（現場PCは別機能）
+      if (c === 'leave_approval' && role === 'site_operator') continue
+      if (mode === 'full' || JYOBAN_ONLY_CAPABILITIES.includes(c)) out.add(c)
+    }
+  }
+  return [...out]
 }

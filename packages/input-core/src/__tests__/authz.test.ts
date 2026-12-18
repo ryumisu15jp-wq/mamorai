@@ -71,7 +71,7 @@ describe('[Auth] 2026-11 ロール（現場PC・本社PC・支店・管理者・
     for (const x of ['jyoban_board', 'jyoban_settings', 'leave_approval', 'constraint', 'role_management', 'daily_report'] as const) expect(c).not.toContain(x)
   })
   it('本社PCは一覧とお知らせだけ', () => {
-    expect(capabilitiesForRole('hq_operator')).toEqual(['jyoban_board', 'staff_profile', 'notify'])
+    expect(capabilitiesForRole('hq_operator')).toEqual(['jyoban_board', 'correction_approval', 'staff_profile', 'notify'])
   })
   it('管理者は支店・権限者の機能をすべて持つ', () => {
     expect(capabilitiesForRole('company_admin')).toEqual(expect.arrayContaining(capabilitiesForRole('company_manager')))
@@ -102,14 +102,36 @@ describe('運用モード（上下番だけ）', () => {
     expect(parseOperationMode('jyoban_only')).toBe('jyoban_only')
   })
   it('上下番だけの運用では、日報・シフト・有給・教育などが外れる', () => {
-    expect(capabilitiesFor('site_operator', 'jyoban_only').sort()).toEqual(['jyoban_board', 'staff_register'])
-    expect(capabilitiesFor('hq_operator', 'jyoban_only').sort()).toEqual(['jyoban_board', 'staff_profile'])
-    expect(capabilitiesFor('company_manager', 'jyoban_only').sort()).toEqual(['jyoban_board', 'jyoban_settings', 'staff_profile'])
-    expect(capabilitiesFor('company_admin', 'jyoban_only').sort()).toEqual(['jyoban_board', 'jyoban_settings', 'role_management', 'staff_profile'])
+    expect(capabilitiesFor('site_operator', 'jyoban_only').sort()).toEqual(['correction_approval', 'jyoban_board', 'staff_register'])
+    expect(capabilitiesFor('hq_operator', 'jyoban_only').sort()).toEqual(['correction_approval', 'jyoban_board', 'staff_profile'])
+    expect(capabilitiesFor('company_manager', 'jyoban_only').sort()).toEqual(['correction_approval', 'jyoban_board', 'jyoban_settings', 'staff_profile'])
+    expect(capabilitiesFor('company_admin', 'jyoban_only').sort()).toEqual(['correction_approval', 'jyoban_board', 'jyoban_settings', 'role_management', 'staff_profile'])
     expect(capabilitiesFor('education_center', 'jyoban_only')).toEqual([])
     expect(capabilitiesFor('platform_admin', 'jyoban_only')).toEqual(capabilitiesForRole('platform_admin'))
   })
   it('full なら従来どおり', () => {
     expect(capabilitiesFor('site_operator', 'full')).toEqual(capabilitiesForRole('site_operator'))
+  })
+})
+
+describe('[Auth] 権限ロール設定（表）をメニューに反映', async () => {
+  const { capabilitiesWithPermissions } = await import('../index.js')
+  it('表がない（未取得・デモ）ときはロール固定のまま', () => {
+    expect(capabilitiesWithPermissions('company_manager', 'full', null)).toEqual(capabilitiesFor('company_manager', 'full'))
+  })
+  it('表の「なし」の機能は出ない／「閲覧」以上は出る', () => {
+    const c = capabilitiesWithPermissions('company_manager', 'full', { board: 'E', requests: 'V', staff_info: 'N', site_settings: 'N', roles: 'N' })
+    expect(c).toContain('jyoban_board'); expect(c).toContain('correction_approval'); expect(c).toContain('leave_approval')
+    expect(c).not.toContain('staff_profile'); expect(c).not.toContain('jyoban_settings'); expect(c).not.toContain('role_management')
+    expect(c).toContain('constraint') // 表の対象外はロール固定のまま
+  })
+  it('現場PCに訂正の確認を許可すると出る（既定は出ない）。休暇の会社承認は出ない', () => {
+    expect(capabilitiesWithPermissions('site_operator', 'full', { requests: 'N' })).not.toContain('correction_approval')
+    const c = capabilitiesWithPermissions('site_operator', 'full', { requests: 'S', board: 'S' })
+    expect(c).toContain('correction_approval'); expect(c).not.toContain('leave_approval')
+  })
+  it('上下番だけの運用では、対象外の機能は表で許可されても出ない', () => {
+    const c = capabilitiesWithPermissions('company_admin', 'jyoban_only', { board: 'V', requests: 'V', staff_info: 'V', site_settings: 'E', roles: 'E' })
+    expect(c).not.toContain('leave_approval'); expect(c).not.toContain('constraint'); expect(c).toContain('role_management')
   })
 })

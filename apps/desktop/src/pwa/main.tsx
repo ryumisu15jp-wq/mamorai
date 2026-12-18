@@ -2,6 +2,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { WorkerApp } from './WorkerApp.js'
 import { JyobanApp } from './jyoban/JyobanApp.js'
+import '../styles/tokens.css'
 import './pwa.css'
 
 const el = document.getElementById('root')

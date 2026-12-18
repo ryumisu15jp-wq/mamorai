@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>メニュー</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans JP',sans-serif;color:#111827}
+.mi{display:flex;align-items:center;gap:14px;min-height:48px;padding:0 20px;font-size:15px;font-weight:500;color:#111827;text-decoration:none}
+.mi svg{width:22px;height:22px;flex:none;fill:none;stroke:#6B7280;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mi.on{background:#EEF3FF;color:#2448C4;font-weight:700}
+.mi.on svg{stroke:#2F5BEA}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; background: #5A6273; overflow: hidden">
+<a href="Main.dc.html" aria-label="メニューを閉じる" style="position: absolute; top: 0; right: 0; width: 80px; height: 844px"></a>
+<nav aria-label="メニュー" style="position: absolute; top: 0; left: 0; bottom: 0; width: 310px; background: #FFFFFF; display: flex; flex-direction: column">
+<div style="padding: 20px 20px 16px; background: #2F5BEA; color: #FFFFFF; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="font-size: 14px; font-weight: 700; letter-spacing: 1px">MAMOR-AI</span>
+<a href="Main.dc.html" aria-label="閉じる" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #FFFFFF; margin-right: -12px"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</div>
+<div style="display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 48px; height: 48px; border-radius: 50%; background: #2D3E63; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700">氏</span>
+<div>
+<p style="margin: 0; font-size: 16px; font-weight: 700">［氏名］</p>
+<p style="margin: 2px 0 0; font-size: 12px; color: #C9D2E3">No.［スタッフNo］ ・ ［現場名］</p>
+</div>
+</div>
+</div>
+<div style="flex: 1; min-height: 0; overflow: hidden; padding: 8px 0; display: flex; flex-direction: column">
+<a class="mi" href="Main.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>上下番</a>
+<a class="mi" href="Calendar.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>勤怠カレンダー</a>
+<a class="mi" href="Requests.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20.5H6z"/><path d="M9 12h6M9 16h6"/></svg>申請（訂正・休暇）</a>
+<a class="mi" href="Share.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6.5h16v10H9l-5 4z"/></svg>業務共有・お知らせ</a>
+<a class="mi" href="Points.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg>ポイント</a>
+<a class="mi" href="Education.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9l9-4.5L21 9l-9 4.5z"/><path d="M7 11v5c2.5 2 7.5 2 10 0v-5"/></svg>社内教育（新任・現任）</a>
+<a class="mi" href="Chat.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v10H10l-5 4z"/></svg>チャット</a>
+<div style="height: 1px; background: #EDEFF3; margin: 8px 20px"></div>
+<a class="mi on" href="Settings.dc.html" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>設定</a>
+<a class="mi" href="Settings.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg>ヘルプ・お問い合わせ</a>
+</div>
+<div style="padding: 12px 20px 24px; border-top: 1px solid #EDEFF3">
+<a href="Login.dc.html" style="min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid #EDEFF3; font-size: 14px; font-weight: 700; color: #B42318; text-decoration: none">ログアウト</a>
+<p style="margin: 10px 0 0; font-size: 11px; color: #6B7280; text-align: center">バージョン 1.0.0</p>
+</div>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

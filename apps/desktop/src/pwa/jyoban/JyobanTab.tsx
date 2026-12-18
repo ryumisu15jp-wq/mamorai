@@ -1,76 +1,152 @@
-// [勤務員PWA] 「上番報告」タブ。ログイン済みの隊員が、登録した現場を選んで報告する。
-//   現場の登録はアプリ内のQR読み取りで行い、このスマホに記録する（ログイン時に上番報告用の端末登録も済ませている）。
-import { useState } from 'react'
+// [勤務員アプリ] 上下番（ホーム）。デザインキャンバスの Main に対応。
+//   今日の勤務（現場・勤務枠・締切）、本人確認の状態、いまの状態（上番前／勤務中／勤務済み）、大きな主ボタン、今日の報告（起床・出発・上番・下番）。
+//   現場の登録は QR の読み取り（NFC タグには QR と同じURLを書き込んでおけば、かざすだけで /app/r/<トークン> が開く）。
+//   押すと既存の報告フロー（JyobanApp: 位置確認・送信待ち・共用端末の本人確認）の確認シートが開く。判定のロジックはここで作り直さない。
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { reportButtons } from '@mamorai/input-core'
 import { JyobanApp } from './JyobanApp.js'
 import { QrScanner } from './QrScanner.js'
-import { fetchContext, rememberSite, forgetSite, recentSites, NetworkError, type RecentSite } from './reportApi.js'
+import {
+  fetchContext, rememberSite, recentSites, localNow, NetworkError,
+  type RecentSite, type ReportContext, type ReportType, type CtxSlot,
+} from './reportApi.js'
+import { DcIcon } from '../icons.js'
 import './jyoban.css'
 
-type View = { kind: 'list' } | { kind: 'scan' } | { kind: 'report'; token: string }
+type View = { kind: 'home' } | { kind: 'scan' } | { kind: 'report'; token: string; slotId?: string; confirm?: ReportType }
 
+const hm = (s: string): string => s.replace(/^0(\d):/, '$1:')
 const mdw = (date: string): string => {
   const d = new Date(`${date}T00:00:00`)
-  return `${d.getMonth() + 1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）`
+  return `${d.getMonth() + 1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）`
 }
+const MAIN_LABEL: Record<string, string> = { wakeup: '起床を連絡する', departure: '出発を連絡する', onduty: '上番する', offduty: '下番する' }
 
-export function JyobanTab({ deviceError }: { deviceError: string | null }): JSX.Element {
-  const [view, setView] = useState<View>({ kind: 'list' })
+export function JyobanTab({ deviceError, staffName }: { deviceError: string | null; staffName: string }): JSX.Element {
+  const [view, setView] = useState<View>({ kind: 'home' })
   const [sites, setSites] = useState<RecentSite[]>(() => recentSites())
+  const [token, setToken] = useState<string | null>(() => recentSites()[0]?.token ?? null)
+  const [ctx, setCtx] = useState<ReportContext | null>(null)
+  const [loadErr, setLoadErr] = useState<string | null>(null)
+  const [slotId, setSlotId] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [now, setNow] = useState(localNow())
 
-  const register = (token: string): void => {
-    setBusy(true); setMsg(null)
+  useEffect(() => { const t = setInterval(() => setNow(localNow()), 15000); return () => clearInterval(t) }, [])
+
+  const load = useCallback((): void => {
+    if (token === null) { setCtx(null); return }
     fetchContext(token)
       .then((c) => {
-        rememberSite(token, c.site.name)
-        setSites(recentSites())
+        setCtx(c); setLoadErr(null)
+        setSlotId((cur) => (cur !== null && c.slots.some((s) => s.id === cur) ? cur : c.slots[0]?.id ?? null))
+      })
+      .catch((e: Error) => setLoadErr(e instanceof NetworkError ? '通信できません。電波の良い場所で開き直してください' : e.message))
+  }, [token])
+  useEffect(() => { if (view.kind === 'home') load() }, [load, view.kind])
+
+  const register = (t: string): void => {
+    setBusy(true); setMsg(null)
+    fetchContext(t)
+      .then((c) => {
+        rememberSite(t, c.site.name)
+        setSites(recentSites()); setToken(t)
         setMsg({ ok: true, text: `${c.site.name} を登録しました` })
-        setView({ kind: 'report', token })
+        setView({ kind: 'home' })
       })
       .catch((e: Error) => {
-        setView({ kind: 'list' })
+        setView({ kind: 'home' })
         setMsg({ ok: false, text: e instanceof NetworkError ? '通信できないため登録できませんでした。電波の良い場所でもう一度読み取ってください' : e.message })
       })
       .finally(() => setBusy(false))
   }
 
+  const slot: CtxSlot | undefined = useMemo(() => ctx?.slots.find((s) => s.id === slotId), [ctx, slotId])
+  const buttons = useMemo(() => (slot ? reportButtons(slot, slot.workDate, slot.reports) : []), [slot])
+
   if (view.kind === 'report') {
-    return <JyobanApp initialToken={view.token} onExit={() => { setSites(recentSites()); setView({ kind: 'list' }) }} />
+    return <JyobanApp initialToken={view.token} initialSlotId={view.slotId} initialConfirm={view.confirm} onExit={() => { setSites(recentSites()); setView({ kind: 'home' }) }} />
   }
   if (view.kind === 'scan') {
-    return <div className="jy-app"><main className="jy-main"><QrScanner onToken={register} onCancel={() => setView({ kind: 'list' })} /></main></div>
+    return <div className="jy-app"><main className="jy-main"><QrScanner onToken={register} onCancel={() => setView({ kind: 'home' })} /></main></div>
   }
 
+  const onduty = buttons.find((b) => b.type === 'onduty')
+  const offduty = buttons.find((b) => b.type === 'offduty')
+  const primary = buttons.find((b) => b.primary)
+  const state: 'before' | 'working' | 'done' = offduty?.done ? 'done' : onduty?.done ? 'working' : 'before'
+  const statusLabel = state === 'done' ? '● 勤務済み' : state === 'working' ? `● 勤務中（上番 ${hm(onduty?.doneAt ?? '')}）` : '● 上番前'
+  const today = (ctx?.now ?? now).slice(0, 10)
+  const clock = (ctx?.now ?? now).slice(11, 16)
+  const hour = Number(clock.slice(0, 2))
+  const greet = hour < 11 ? 'おはようございます' : hour < 17 ? 'こんにちは' : 'お疲れさまです'
+
   return (
-    <div className="jy-app">
-      <main className="jy-main">
-        <h2 className="jy-h2">上番報告</h2>
-        {deviceError !== null && <p className="jy-warn" role="alert">上番報告の準備ができませんでした（{deviceError}）。いったんログアウトして、もう一度ログインしてください。</p>}
-        {msg !== null && <p className={msg.ok ? 'jy-okmsg' : 'jy-err'} role="status">{msg.text}</p>}
-        {sites.length === 0 ? (
-          <p className="jy-lead">まず勤務する現場を登録します。現場に掲示された「MAMOR-AI 上番報告」のQRを読み取ってください。</p>
-        ) : (
-          <>
-            <p className="jy-lead">報告する現場を選んでください。</p>
-            <ul className="jy-pick-list">
-              {sites.map((s) => (
-                <li key={s.token} className="jy-pick-row">
-                  <button type="button" className="jy-pick" onClick={() => setView({ kind: 'report', token: s.token })}>
-                    <b>{s.name}</b>
-                    <span>最後に開いた日 {mdw(s.usedAt.slice(0, 10))}</span>
-                  </button>
-                  <button type="button" className="jy-link jy-unlink" aria-label={`${s.name} の登録を外す`}
-                    onClick={() => { if (window.confirm(`${s.name} の登録を外しますか？（あとでQRを読み取れば再登録できます）`)) { forgetSite(s.token); setSites(recentSites()) } }}>外す</button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        <button type="button" className="jy-btn jy-btn-navy jy-btn-tall" disabled={busy || deviceError !== null} onClick={() => { setMsg(null); setView({ kind: 'scan' }) }}>
-          {busy ? '確認中…' : '＋ 現場を登録（QRを読み取る）'}
-        </button>
-        <p className="jy-note">登録した現場はこのスマホに保存されます（最大10件）。スマホのカメラアプリでQRを読み取って開いても報告できます。</p>
+    <div className="dc-home">
+      <main className="dc-page">
+        <div>
+          <p className="dc-hello-date">{mdw(today)}</p>
+          <p className="dc-hello">{greet}、{staffName}さん</p>
+        </div>
+
+        {deviceError !== null && <p className="dc-err" role="alert">上番報告の準備ができませんでした（{deviceError}）。いったんログアウトして、もう一度ログインしてください。</p>}
+        {msg !== null && <p className={msg.ok ? 'dc-note' : 'dc-err'} role="status">{msg.text}</p>}
+
+        {token === null || sites.length === 0 ? (
+          <section className="dc-card dc-empty" aria-label="現場の登録">
+            <p className="dc-h2">勤務する現場を登録します</p>
+            <p className="dc-lead">現場に掲示された「MAMOR-AI 上番報告」のQRを読み取ってください。現場のタグにスマホをかざして開いても登録できます。</p>
+            <button type="button" className="dc-btn" disabled={busy || deviceError !== null} onClick={() => { setMsg(null); setView({ kind: 'scan' }) }}>{busy ? '確認中…' : '現場のQRを読み取る'}</button>
+          </section>
+        ) : (<>
+          {sites.length > 1 && (
+            <div className="dc-picker" role="group" aria-label="現場を選ぶ">
+              {sites.map((s) => <button key={s.token} type="button" aria-pressed={s.token === token} onClick={() => { setCtx(null); setSlotId(null); setToken(s.token) }}>{s.name}</button>)}
+            </div>
+          )}
+
+          <section className="dc-card dc-duty" aria-label="今日の勤務">
+            {loadErr !== null ? (
+              <><p className="dc-err" role="alert">{loadErr}</p><button type="button" className="dc-btn-sub" onClick={load}>もう一度読み込む</button></>
+            ) : ctx === null ? (
+              <p className="dc-lead" role="status">読み込み中…</p>
+            ) : slot === undefined ? (
+              <><p className="dc-site">{ctx.site.name}</p><p className="dc-lead">今日の勤務枠がありません。勤務予定は本社・現場責任者に確認してください。</p></>
+            ) : (<>
+              <div className="dc-duty-top">
+                <span className={`dc-status dc-status-${state === 'before' ? 'wait' : state === 'working' ? 'on' : 'done'}`}>{statusLabel}</span>
+              </div>
+              <div>
+                <p className="dc-site">{ctx.site.name}</p>
+                <p className="dc-slot">{slot.name} {hm(slot.workStart)}–{hm(slot.workEnd)}{slot.ondutyDue ? ` ・ 上番の締切 ${hm(slot.ondutyDue)}` : ''}</p>
+              </div>
+              <p className="dc-clock dc-num" aria-label={`現在 ${clock}`}>{clock}</p>
+              {ctx.staff !== null && (
+                <div className="dc-checks"><span><DcIcon name="check" />登録した端末で本人確認OK</span></div>
+              )}
+              <button type="button" className="dc-btn" disabled={deviceError !== null || primary === undefined}
+                onClick={() => { if (primary !== undefined) setView({ kind: 'report', token, slotId: slot.id, confirm: primary.type as ReportType }) }}>
+                {primary !== undefined ? (MAIN_LABEL[primary.type] ?? '報告する') : '本日の報告は完了しました'}
+              </button>
+              <button type="button" className="dc-btn-sub" onClick={() => setView({ kind: 'report', token, slotId: slot.id })}>遅れる・休むなど、ほかの報告をする</button>
+              <button type="button" className="dc-btn-sub" disabled={busy || deviceError !== null} onClick={() => { setMsg(null); setView({ kind: 'scan' }) }}>タグが読めないときは現場のQRで上番</button>
+            </>)}
+          </section>
+
+          {slot !== undefined && buttons.length > 0 && (
+            <section className="dc-card dc-today" aria-label="今日の報告">
+              <h2>今日の報告</h2>
+              <ol className="dc-chips">
+                {buttons.map((b) => (
+                  <li key={b.type} className={b.done ? 'done' : b.primary ? 'next' : b.skipped ? 'skip' : ''}>
+                    <b>{b.label.replace(/連絡$/, '')}</b><br />{b.done ? hm(b.doneAt ?? '') : `${hm(b.due)}まで`}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </>)}
       </main>
     </div>
   )

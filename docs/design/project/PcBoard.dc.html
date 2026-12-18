@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>上番ボード（PC）</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Inter:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans JP',sans-serif;color:#111827}
+.num{font-family:'Inter',sans-serif;font-variant-numeric:tabular-nums}
+.card{background:#FFFFFF;border:1px solid #EDEFF3;border-radius:14px}
+.kpi{padding:14px 16px}
+.kpi span{font-size:13px;color:#6B7280}
+.kpi b{display:block;font-family:'Inter',sans-serif;font-size:30px;font-weight:700;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;font-weight:500;color:#6B7280;padding:10px 14px;border-bottom:1px solid #EDEFF3;background:#FAFBFC}
+td{padding:0 14px;height:56px;border-bottom:1px solid #EEF1F5}
+tr.rw{cursor:pointer}
+.pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.fl{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #D5DBE5;background:#FFFFFF;font-family:inherit;font-size:13px;color:#4B5563;cursor:pointer}
+.al{padding:12px 14px;border-top:1px solid #EEF1F5}
+.sb{min-height:36px;padding:0 12px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; display: flex; background: #F7F8FA; overflow: hidden">
+<dc-import name="PcNav" active="board" role="control" hint-size="220px,900px"></dc-import>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<header style="flex: none; padding: 18px 36px 16px; background: #FFFFFF; border-bottom: 1px solid #EDEFF3">
+<div style="font-size: 12px; color: #6B7280; margin-bottom: 6px">管理コンソール <span aria-hidden="true">›</span> <b style="color: #111827; font-weight: 500">上番ボード</b></div>
+<div style="display: flex; align-items: center; gap: 16px; min-height: 44px">
+<h1 style="margin: 0; font-size: 26px; font-weight: 700">上番ボード</h1>
+<span class="num" style="font-size: 14px; color: #6B7280">12月12日（土） 08:14</span>
+<span style="font-size: 12px; color: #157F3D; display: flex; align-items: center; gap: 6px"><i style="width: 8px; height: 8px; border-radius: 50%; background: #157F3D; display: inline-block"></i>30秒ごとに更新</span>
+<label style="margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 44px; cursor: pointer"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #2F5BEA">担当の現場だけ</label>
+<label style="display: flex; align-items: center; gap: 8px; min-height: 40px; width: 240px; padding: 0 12px; border: 1px solid #D5DBE5; border-radius: 10px; color: #6B7280"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">検索</span><input type="search" placeholder="現場名・氏名で検索" style="flex: 1; border: 0; outline: 0; font-family: inherit; font-size: 14px"></label>
+</div>
+</header>
+<main style="flex: 1; min-height: 0; padding: 24px 36px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px">
+<div class="card kpi"><span>今日の現場</span><b>8</b></div>
+<div class="card kpi"><span>必要人数</span><b>38</b></div>
+<div class="card kpi"><span>上番済み</span><b style="color: #157F3D">23</b></div>
+<div class="card kpi" style="background: #FDECEC; border-color: #F5C2C0"><span style="color: #8E1B12">未上番</span><b style="color: #B42318">3</b></div>
+<div class="card kpi"><span>勤務表外の上番</span><b style="color: #B4530A">1</b></div>
+<div class="card kpi"><span>承認待ちの訂正</span><b>4</b></div>
+</div>
+<div style="flex: 1; min-height: 0; display: flex; gap: 16px">
+<section class="card" style="flex: 1; min-width: 0; overflow: hidden; display: flex; flex-direction: column" aria-label="現場ごとの上番状況">
+<div style="display: flex; align-items: center; gap: 8px; padding: 12px 14px">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+<button type="button" class="fl" style="{{f.style}}" onClick="{{f.pick}}" aria-pressed="{{f.sel}}">{{f.label}}</button>
+</sc-for>
+</div>
+<table>
+<thead><tr><th>現場</th><th>勤務帯</th><th style="width: 200px">上番</th><th>状態</th><th>現場責任者</th><th style="text-align: right">最終更新</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+<tr class="rw" style="{{r.trStyle}}">
+<td><a href="PcSite.dc.html" style="color: #111827; text-decoration: none"><b>{{r.name}}</b><br><span style="font-size: 12px; color: #6B7280">{{r.kind}}</span></a></td>
+<td class="num" style="font-size: 13px">{{r.shift}}</td>
+<td><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 8px; border-radius: 999px; background: #EDEFF3"><div style="{{r.bar}}"></div></div><b class="num" style="font-size: 13px; min-width: 40px">{{r.count}}</b></div></td>
+<td><span class="pill" style="{{r.pillStyle}}">{{r.status}}</span></td>
+<td style="font-size: 13px">{{r.lead}}</td>
+<td class="num" style="text-align: right; font-size: 13px; color: #6B7280">{{r.upd}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+<aside class="card" style="width: 360px; flex: none; overflow: hidden; display: flex; flex-direction: column" aria-label="対応が必要なこと">
+<div style="padding: 14px; display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 16px; font-weight: 700">対応が必要</h2><span class="num" style="font-size: 12px; color: #6B7280">5件</span></div>
+<div class="al" style="border-left: 4px solid #B42318">
+<div style="display: flex; justify-content: space-between"><b style="font-size: 14px; color: #B42318">未上番 ・ ［氏名C］</b><span class="num" style="font-size: 12px; color: #6B7280">開始から14分</span></div>
+<div style="font-size: 13px; color: #4B5563; margin: 2px 0 8px">［現場A］ 08:00〜 ・ 自動SMS 08:05 送信済み・未返信</div>
+<div style="display: flex; gap: 8px"><button type="button" class="sb" style="background: #B42318; color: #FFFFFF; border: 0">電話する</button><a href="PcSite.dc.html" class="sb" style="background: #FFFFFF; color: #111827; border: 1px solid #D5DBE5">代わりを手配</a></div>
+</div>
+<div class="al" style="border-left: 4px solid #B42318">
+<div style="display: flex; justify-content: space-between"><b style="font-size: 14px; color: #B42318">未上番 ・ ［氏名F］</b><span class="num" style="font-size: 12px; color: #6B7280">開始から14分</span></div>
+<div style="font-size: 13px; color: #4B5563; margin: 2px 0 8px">［現場D］ 08:00〜 ・ 「少し遅れます」08:02</div>
+<div style="display: flex; gap: 8px"><button type="button" class="sb" style="background: #FFFFFF; color: #111827; border: 1px solid #D5DBE5">チャットを開く</button></div>
+</div>
+<div class="al" style="border-left: 4px solid #B4530A">
+<div style="display: flex; justify-content: space-between"><b style="font-size: 14px; color: #8A3F06">勤務表外の上番 ・ ［氏名D］</b><span class="num" style="font-size: 12px; color: #6B7280">07:58</span></div>
+<div style="font-size: 13px; color: #4B5563; margin: 2px 0 8px">［現場A］で上番。勤務表では［現場B］の予定</div>
+<div style="display: flex; gap: 8px"><button type="button" class="sb" style="background: #2F5BEA; color: #FFFFFF; border: 0">勤務表を直す</button><button type="button" class="sb" style="background: #FFFFFF; color: #111827; border: 1px solid #D5DBE5">本人に確認</button></div>
+</div>
+<div class="al" style="border-left: 4px solid #2F5BEA">
+<div style="display: flex; justify-content: space-between"><b style="font-size: 14px">訂正の承認 ・ 4件</b><span class="num" style="font-size: 12px; color: #6B7280">最も古い 12/4</span></div>
+<div style="font-size: 13px; color: #4B5563; margin: 2px 0 8px">現場責任者の確認済みが2件あります</div>
+<a href="PcApprovals.dc.html" class="sb" style="background: #FFFFFF; color: #2F5BEA; border: 1px solid #BFD0FA">承認へ進む</a>
+</div>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const f = (this.state && this.state.f) || 'all';
+const data = [
+['［現場A］', '商業施設 ・ 施設警備', '08:00–17:00', 3, 4, 'miss', '［責任者A］', '08:12'],
+['［現場D］', '道路工事 ・ 交通誘導', '08:00–17:00', 5, 6, 'miss', '［責任者B］', '08:13'],
+['［現場E］', '病院 ・ 施設警備', '08:00–17:00', 2, 3, 'miss', '［責任者C］', '08:10'],
+['［現場B］', 'オフィスビル ・ 施設警備', '07:30–16:30', 4, 4, 'ok', '［責任者A］', '07:29'],
+['［現場C］', 'ホテル ・ 施設警備', '07:00–19:00', 3, 3, 'ok', '［責任者D］', '06:55'],
+['［現場F］', '建設現場 ・ 交通誘導', '08:00–17:00', 6, 6, 'ok', '［責任者B］', '07:58'],
+['［現場G］', '商業施設 ・ 駐車場', '09:00–18:00', 0, 4, 'wait', '［責任者E］', '—'],
+['［現場H］', 'イベント会場 ・ 雑踏', '10:00–20:00', 0, 8, 'wait', '［責任者F］', '—']
+];
+const S = {
+miss: ['未上番あり', 'background: #FDECEC; color: #B42318', '#B42318'],
+ok: ['全員上番', 'background: #E8F6EE; color: #0F5A2C', '#157F3D'],
+wait: ['開始前', 'background: #EEF1F5; color: #4B5563', '#9AA3B5']
+};
+const rows = data.filter((d) => f === 'all' || d[5] === f).map(([name, kind, shift, n, need, st, lead, upd]) => ({
+name, kind, shift, lead, upd,
+count: n + ' / ' + need,
+status: S[st][0], pillStyle: S[st][1],
+bar: 'height: 100%; border-radius: 999px; background: ' + S[st][2] + '; width: ' + Math.round(n / need * 100) + '%',
+trStyle: st === 'miss' ? 'background: #FFF8F7' : ''
+}));
+const filters = [['all', 'すべて 8'], ['miss', '未上番あり 3'], ['wait', '開始前 2'], ['ok', '全員上番 3']].map(([k, label]) => ({
+label, sel: f === k ? 'true' : 'false',
+style: f === k ? 'background: #2F5BEA; color: #FFFFFF; border-color: #2F5BEA; font-weight: 700' : '',
+pick: () => this.setState({ f: k })
+}));
+return { rows, filters };
+}
+}
+</script>
+</body>
+</html>

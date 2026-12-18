@@ -7,6 +7,7 @@ import {
   computeCrewStatus, sortSlotRows, summarizeSlotStatuses, localMinutesFrom, JYOBAN_OTHER_KINDS, GEO_STATUS_LABEL,
   type CrewStatusResult, type SlotStatus, type JyobanTimedType, type BoardReport,
 } from '@mamorai/input-core'
+import { advance } from './boardTime.js'
 import { fetchBoard, ackSlot, voidBoardReport, addBoardReport, type BoardData, type BoardRealm, type BoardSlot } from './jyobanBoardApi.js'
 
 const STATUS_LABEL: Record<Exclude<SlotStatus, 'not_scheduled'>, string> = {
@@ -17,17 +18,7 @@ const OTHER_LABEL = Object.fromEntries(JYOBAN_OTHER_KINDS.map((k) => [k.kind, k.
 
 interface Row { key: string; siteName: string; b: BoardSlot; crew: CrewStatusResult; status: SlotStatus }
 
-/** サーバ時刻 + 経過時間で「いま」を進める（端末の時計ずれに左右されない） */
-function advance(nowLocal: string, ms: number): string {
-  const [d, t] = nowLocal.split('T') as [string, string]
-  const [y, mo, da] = d.split('-').map(Number) as [number, number, number]
-  const [h, mi] = t.split(':').map(Number) as [number, number]
-  const x = new Date(Date.UTC(y, mo - 1, da, h, mi) + ms)
-  const p = (n: number): string => String(n).padStart(2, '0')
-  return `${x.getUTCFullYear()}-${p(x.getUTCMonth() + 1)}-${p(x.getUTCDate())}T${p(x.getUTCHours())}:${p(x.getUTCMinutes())}`
-}
-
-export function JyobanBoard({ realm }: { realm: BoardRealm }): JSX.Element {
+export function JyobanBoard({ realm, siteId, title = '本日の現場一覧' }: { realm: BoardRealm; siteId?: string | null; title?: string }): JSX.Element {
   const [data, setData] = useState<BoardData | null>(null)
   const [fetchedAt, setFetchedAt] = useState(0)
   const [tick, setTick] = useState(0)
@@ -51,6 +42,7 @@ export function JyobanBoard({ realm }: { realm: BoardRealm }): JSX.Element {
     if (data === null) return []
     const out: Row[] = []
     for (const s of data.sites) for (const b of s.slots) {
+      if (siteId && s.id !== siteId) continue
       const crew = computeCrewStatus({
         slot: b.slot, workDate: data.date, nowMinutes: localMinutesFrom(data.date, now),
         reports: b.reports, roster: b.roster, acknowledged: b.ack !== null,
@@ -72,7 +64,7 @@ export function JyobanBoard({ realm }: { realm: BoardRealm }): JSX.Element {
     <div className="jb">
       <div className="jb-head">
         <div>
-          <h1 className="jb-title">本日の現場一覧</h1>
+          <h1 className="jb-title">{title}</h1>
           <p className="muted jb-sub">
             {data ? `${data.date}・${rows.length}枠` : '読み込み中…'}
             {data && <span className="jb-live" aria-live="polite">● 自動更新中（最終受信 {data.nowLocal.slice(11, 16)}）</span>}

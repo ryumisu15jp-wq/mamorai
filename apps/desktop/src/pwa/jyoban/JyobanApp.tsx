@@ -289,7 +289,12 @@ function PushCard(): JSX.Element | null {
   )
 }
 
-export function JyobanApp({ pathname = '/app/r/', initialToken, onExit }: { pathname?: string; initialToken?: string; onExit?: () => void }): JSX.Element {
+export function JyobanApp({ pathname = '/app/r/', initialToken, initialSlotId, initialConfirm, onExit }: {
+  pathname?: string; initialToken?: string
+  /** ホームの「上番する」から開くとき、その勤務枠と押したボタンの確認シートを最初から開く */
+  initialSlotId?: string; initialConfirm?: ReportType
+  onExit?: () => void
+}): JSX.Element {
   const start = useMemo(() => (initialToken ? { token: initialToken, pick: false } : resolveStart(pathname)), [pathname, initialToken])
   const [token, setToken] = useState<string | null>(start.token)
   const [picking, setPicking] = useState(start.pick)
@@ -298,7 +303,7 @@ export function JyobanApp({ pathname = '/app/r/', initialToken, onExit }: { path
   const [loadErr, setLoadErr] = useState<string | null>(null)
   const [screen, setScreen] = useState<Screen>({ kind: 'home' })
   const [slotId, setSlotId] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState<ReportType | null>(null)
+  const [confirm, setConfirm] = useState<ReportType | null>(initialConfirm ?? null)
   const [pending, setPending] = useState(outbox().length)
   const [online, setOnline] = useState(globalThis.navigator?.onLine !== false)
   const [toast, setToast] = useState<string | null>(null)
@@ -309,7 +314,7 @@ export function JyobanApp({ pathname = '/app/r/', initialToken, onExit }: { path
       const c = await fetchContext(token)
       setCtx(c); setLoadErr(null)
       rememberSite(token, c.site.name)
-      setSlotId((cur) => (cur !== null && c.slots.some((s) => s.id === cur) ? cur : c.slots[0]?.id ?? null))
+      setSlotId((cur) => (cur !== null && c.slots.some((s) => s.id === cur) ? cur : (initialSlotId !== undefined && c.slots.some((s) => s.id === initialSlotId) ? initialSlotId : c.slots[0]?.id ?? null)))
     } catch (e) {
       const msg = (e as Error).message
       if (!(e instanceof NetworkError) && msg.startsWith('QRコードが無効')) {
@@ -320,7 +325,7 @@ export function JyobanApp({ pathname = '/app/r/', initialToken, onExit }: { path
       }
       setLoadErr(e instanceof NetworkError ? '通信できません。電波の良い場所で開き直してください' : msg)
     }
-  }, [token])
+  }, [token, initialSlotId])
 
   const switchTo = (t: string): void => {
     setPicking(false); setPickNotice(undefined)

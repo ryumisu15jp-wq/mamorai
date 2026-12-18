@@ -5,26 +5,16 @@ import { signInStaff, changeStaffPin, type Staff } from './staff.js'
 import { isSupabaseConfigured } from '../lib/supabaseClient.js'
 import { APP_VERSION } from '../version.js'
 import { ShiftHope } from './screens/ShiftHope.js'
-import { LeaveApply } from './screens/LeaveApply.js'
 import { TrainingApplyPwa } from './screens/TrainingApplyPwa.js'
 import { Notices } from './screens/Notices.js'
 import { JyobanTab } from './jyoban/JyobanTab.js'
 import { JYOBAN_ONLY } from '../shared/operationMode.js'
 import { ensureLoginDevice, saveDevice } from './jyoban/reportApi.js'
 import { siteCodes } from '../shared/runtimeCtx.js'
-import { TabIconSvg, GearIcon, type TabIcon } from './icons.js'
 import { Settings } from './screens/Settings.js'
-
-type PwaTab = 'jyoban' | 'hope' | 'leave' | 'training' | 'notice'
-const TABS: { key: PwaTab; label: string; icon: TabIcon }[] = [
-  { key: 'jyoban', label: '上番報告', icon: 'jyoban' },
-  { key: 'hope', label: 'シフト希望', icon: 'hope' },
-  { key: 'leave', label: '有給申請', icon: 'leave' },
-  { key: 'training', label: '講習会', icon: 'training' },
-  { key: 'notice', label: 'お知らせ', icon: 'notice' },
-]
-// 上下番だけの運用では、上番報告以外のタブを出さない
-const VISIBLE_TABS = JYOBAN_ONLY ? TABS.filter((t) => t.key === 'jyoban') : TABS
+import { AppHeader, TabBar, Drawer, type Page, type TabDef, type MenuItem } from './dc/Chrome.js'
+import { CalendarScreen } from './calendar/CalendarScreen.js'
+import { RequestsScreen } from './requests/RequestsScreen.js'
 
 function StaffLogin({ onLogin }: { onLogin: (s: Staff, pin: string) => void }): JSX.Element {
   const [no, setNo] = useState('')
@@ -85,14 +75,35 @@ function PinChange({ staff, oldPin, onDone }: { staff: Staff; oldPin: string; on
   )
 }
 
+// 上下番だけの運用では、下部は「上下番・カレンダー・申請」。フルモードは「共有」（お知らせ）も出す。ポイントは未実装のため出さない。
+const TABS: TabDef[] = [
+  { key: 'home', label: '上下番', icon: 'home' },
+  { key: 'cal', label: 'カレンダー', icon: 'calendar' },
+  { key: 'req', label: '申請', icon: 'request' },
+  ...(JYOBAN_ONLY ? [] : [{ key: 'share', label: '共有', icon: 'share' } as TabDef]),
+]
+const MENU: MenuItem[] = [
+  { key: 'home', label: '上下番', icon: 'home' },
+  { key: 'cal', label: '勤怠カレンダー', icon: 'calendar' },
+  { key: 'req', label: '申請（訂正・休暇）', icon: 'request' },
+  ...(JYOBAN_ONLY ? [] : [
+    { key: 'share', label: '業務共有・お知らせ', icon: 'share' } as MenuItem,
+    { key: 'hope', label: 'シフト希望', icon: 'shift' } as MenuItem,
+    { key: 'training', label: '社内教育（講習会の申込）', icon: 'edu' } as MenuItem,
+  ]),
+  { key: 'settings', label: '設定', icon: 'settings' },
+]
+const TITLE: Record<Page, string> = { home: '上下番', cal: '勤怠カレンダー', req: '申請', share: 'お知らせ', settings: '設定', hope: 'シフト希望', training: '社内教育' }
+
 export function WorkerApp(): JSX.Element {
   const [staff, setStaff] = useState<Staff | null>(null)
   const [loginPin, setLoginPin] = useState('')
-  const [tab, setTab] = useState<PwaTab>('jyoban')
+  const [page, setPage] = useState<Page>('home')
+  const [menu, setMenu] = useState(false)
   // 上番報告用の端末登録（ログイン時に同じスタッフNo＋PINで実施）。null=準備OK
   const [deviceError, setDeviceError] = useState<string | null>(null)
   const [site, setSite] = useState<string>('')
-  const [view, setView] = useState<'main' | 'settings'>('main')
+  const [reqDate, setReqDate] = useState<string | null>(null)
 
   if (staff === null) {
     return <StaffLogin onLogin={(s, pin) => {
@@ -102,41 +113,24 @@ export function WorkerApp(): JSX.Element {
   }
   if (staff.pinMustChange) return <PinChange staff={staff} oldPin={loginPin} onDone={() => setStaff({ ...staff, pinMustChange: false })} />
 
+  const go = (p: Page): void => { if (p !== 'req') setReqDate(null); setPage(p); setMenu(false) }
+  const logout = (): void => { saveDevice(null); setDeviceError(null); setMenu(false); setPage('home'); setStaff(null) }
+  const showTabs = TABS.some((t) => t.key === page)
+
   return (
-    <div className="pwa-shell">
-      <header className="pwa-head">
-        <div className="pwa-head-top">
-          <img src="/logo-full.png" alt="MAMOR-AI" className="pwa-head-logo" />
-          <button type="button" className="pwa-gear" aria-label="設定" onClick={() => setView('settings')}><GearIcon /></button>
-        </div>
-        <div className="pwa-head-staff">
-          <span className="pwa-staff-name">{staff.name}</span>
-          <span className="pwa-staff-no">No.{staff.no}</span>
-          {staff.sites.length > 1 ? (
-            <select className="pwa-site" aria-label="担当現場を切替" value={site} onChange={(e) => setSite(e.target.value)}>
-              {staff.sites.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          ) : <span className="pwa-site-1">{site}</span>}
-        </div>
-      </header>
-
+    <div className={`pwa-shell${page === 'home' ? ' is-home' : ''}`}>
+      <AppHeader title={TITLE[page]} home={page === 'home'} onMenu={() => setMenu(true)} onBell={JYOBAN_ONLY ? undefined : () => go('share')} />
       <main className="pwa-main">
-        {view === 'settings' && <Settings staff={staff} onBack={() => setView('main')} onLogout={() => { saveDevice(null); setDeviceError(null); setView('main'); setStaff(null) }} />}
-        {view === 'main' && tab === 'jyoban' && <JyobanTab deviceError={deviceError} />}
-        {view === 'main' && !JYOBAN_ONLY && tab === 'hope' && <ShiftHope staff={staff} site={site} />}
-        {view === 'main' && !JYOBAN_ONLY && tab === 'leave' && <LeaveApply staff={staff} site={site} />}
-        {view === 'main' && !JYOBAN_ONLY && tab === 'training' && <TrainingApplyPwa staff={staff} />}
-        {view === 'main' && !JYOBAN_ONLY && tab === 'notice' && <Notices />}
+        {page === 'home' && <JyobanTab deviceError={deviceError} staffName={staff.name} />}
+        {page === 'cal' && <CalendarScreen onRequest={(d) => { setReqDate(d); go('req') }} />}
+        {page === 'req' && <RequestsScreen staff={staff} site={site} openCorrection={reqDate} />}
+        {page === 'settings' && <Settings staff={staff} onBack={() => go('home')} onLogout={logout} />}
+        {!JYOBAN_ONLY && page === 'share' && <Notices />}
+        {!JYOBAN_ONLY && page === 'hope' && <ShiftHope staff={staff} site={site} />}
+        {!JYOBAN_ONLY && page === 'training' && <TrainingApplyPwa staff={staff} />}
       </main>
-
-      {view === 'main' && VISIBLE_TABS.length > 1 && <nav className="pwa-nav" aria-label="メニュー">
-        {VISIBLE_TABS.map((t) => (
-          <button key={t.key} type="button" className={`pwa-nav-item${tab === t.key ? ' active' : ''}`} aria-current={tab === t.key ? 'page' : undefined} onClick={() => setTab(t.key)}>
-            <span className="pwa-nav-ico" aria-hidden="true"><TabIconSvg name={t.icon} /></span>
-            <span className="pwa-nav-lbl">{t.label}</span>
-          </button>
-        ))}
-      </nav>}
+      {showTabs && <TabBar tabs={TABS} active={page} onPick={go} />}
+      {menu && <Drawer items={MENU} active={page} name={staff.name} sub={`No.${staff.no}${site ? ` ・ ${site}` : ''}`} onPick={go} onClose={() => setMenu(false)} onLogout={logout} />}
     </div>
   )
 }
