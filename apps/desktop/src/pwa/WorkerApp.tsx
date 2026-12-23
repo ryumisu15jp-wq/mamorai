@@ -1,6 +1,6 @@
 // [勤務員PWA] スマホ特化シェル。スタッフログイン→ボトムナビで5機能。
 //   上番報告(出発/上番連絡・現場QR登録) / 希望(シフト希望提出) / 有給(有給申請) / 研修(講習会申込) / 連絡(お知らせ・業務連絡)
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { signInStaff, changeStaffPin, type Staff } from './staff.js'
 import { isSupabaseConfigured } from '../lib/supabaseClient.js'
 import { APP_VERSION } from '../version.js'
@@ -9,28 +9,28 @@ import { TrainingApplyPwa } from './screens/TrainingApplyPwa.js'
 import { Notices } from './screens/Notices.js'
 import { JyobanTab } from './jyoban/JyobanTab.js'
 import { JYOBAN_ONLY } from '../shared/operationMode.js'
-import { ensureLoginDevice, saveDevice } from './jyoban/reportApi.js'
+import { ensureLoginDevice, saveDevice, loadDevice, registerDevice, fetchContext, rememberSite } from './jyoban/reportApi.js'
 import { siteCodes } from '../shared/runtimeCtx.js'
 import { Settings } from './screens/Settings.js'
 import { AppHeader, TabBar, Drawer, type Page, type TabDef, type MenuItem } from './dc/Chrome.js'
 import { CalendarScreen } from './calendar/CalendarScreen.js'
 import { RequestsScreen } from './requests/RequestsScreen.js'
 
-function StaffLogin({ onLogin }: { onLogin: (s: Staff, pin: string) => void }): JSX.Element {
+function StaffLogin({ onLogin, signIn = signInStaff, siteName }: { onLogin: (s: Staff, pin: string) => void; signIn?: (no: string, pin: string) => Promise<Staff | null>; siteName?: string }): JSX.Element {
   const [no, setNo] = useState('')
   const [pin, setPin] = useState('')
   const [err, setErr] = useState<string | null>(null)
   const submit = (): void => {
-    void signInStaff(no, pin).then((s) => {
+    void signIn(no, pin).then((s) => {
       if (s === null) { setErr('スタッフNoまたはPINが正しくありません'); return }
       onLogin(s, pin)
-    }).catch(() => setErr('ログインに失敗しました'))
+    }).catch((e: unknown) => setErr(e instanceof Error && e.message !== '' ? e.message : 'ログインに失敗しました'))
   }
   return (
     <div className="pwa-login">
       <div className="pwa-login-card">
         <img src="/logo-full.png" alt="MAMOR-AI" className="pwa-login-logo" />
-        <p className="pwa-login-sub">勤務員アプリ</p>
+        <p className="pwa-login-sub">勤務員アプリ{siteName ? ` ・ ${siteName}` : ''}</p>
         <label className="pwa-field">スタッフNo
           <input className="pwa-input" inputMode="numeric" value={no} onChange={(e) => setNo(e.target.value)} placeholder="例: 783" />
         </label>
@@ -95,7 +95,11 @@ const MENU: MenuItem[] = [
 ]
 const TITLE: Record<Page, string> = { home: '上下番', cal: '勤怠カレンダー', req: '申請', share: 'お知らせ', settings: '設定', hope: 'シフト希望', training: '社内教育' }
 
-export function WorkerApp(): JSX.Element {
+/**
+ * qrToken: 現場QR（/app/r/<トークン>）から開いたときの現場。
+ *   会社コードは要らない（現場のQRで会社が決まる）。本人登録は QR の登録（jyoban_register_device）と同じで、登録後は /app と同じ下部のタブで使う。
+ */
+export function WorkerApp({ qrToken }: { qrToken?: string } = {}): JSX.Element {
   const [staff, setStaff] = useState<Staff | null>(null)
   const [loginPin, setLoginPin] = useState('')
   const [page, setPage] = useState<Page>('home')
@@ -104,11 +108,31 @@ export function WorkerApp(): JSX.Element {
   const [deviceError, setDeviceError] = useState<string | null>(null)
   const [site, setSite] = useState<string>('')
   const [reqDate, setReqDate] = useState<string | null>(null)
+  // QR から開いた: 現場名を取り、登録済みの端末（本人）がいれば、そのまま入る
+  const [qrReady, setQrReady] = useState(qrToken === undefined)
+  const [qrSite, setQrSite] = useState('')
+  const [qrErr, setQrErr] = useState<string | null>(null)
+  useEffect(() => {
+    if (qrToken === undefined) return
+    fetchContext(qrToken)
+      .then((c) => {
+        rememberSite(qrToken, c.site.name); setQrSite(c.site.name)
+        const d = loadDevice()
+        if (c.staff !== null && d !== null) { setStaff({ no: c.staff.no, name: c.staff.name, dob: '', dept: '', sites: [c.site.name] }); setSite(c.site.name) }
+      })
+      .catch((e: Error) => setQrErr(e.message))
+      .finally(() => setQrReady(true))
+  }, [qrToken])
+  const qrSignIn = (no: string, pin: string): Promise<Staff | null> => registerDevice(qrToken ?? '', no, pin)
+    .then((d) => { saveDevice({ secret: d.secret, staffNo: d.staffNo, staffName: d.staffName }); return { no: d.staffNo, name: d.staffName, dob: '', dept: '', sites: [qrSite] } })
+    .catch((e: unknown) => { if (e instanceof Error && e.message.includes('PIN')) return null; throw e })
 
+  if (!qrReady) return <div className="pwa-login"><div className="pwa-login-card"><p className="pwa-note">読み込み中…</p></div></div>
+  if (staff === null && qrToken !== undefined && qrErr !== null) return <div className="pwa-login"><div className="pwa-login-card"><p className="pwa-err" role="alert">{qrErr}</p></div></div>
   if (staff === null) {
-    return <StaffLogin onLogin={(s, pin) => {
+    return <StaffLogin siteName={qrToken !== undefined ? qrSite : undefined} signIn={qrToken !== undefined ? qrSignIn : undefined} onLogin={(s, pin) => {
       setStaff(s); setLoginPin(pin); setSite(s.sites[0] ?? '')
-      void ensureLoginDevice(siteCodes().companyCode, s.no, pin).then((r) => setDeviceError(r.ok ? null : r.message))
+      if (qrToken === undefined) void ensureLoginDevice(siteCodes().companyCode, s.no, pin).then((r) => setDeviceError(r.ok ? null : r.message))
     }} />
   }
   if (staff.pinMustChange) return <PinChange staff={staff} oldPin={loginPin} onDone={() => setStaff({ ...staff, pinMustChange: false })} />
