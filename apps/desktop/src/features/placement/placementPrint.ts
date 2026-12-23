@@ -1,6 +1,7 @@
 // [出力] 3成果物（配置予定表・配置表・月次報告書）を印刷様式HTMLで生成し、印刷(PDF保存)する。
 // 配置予定表/配置表: A4横のグリッド。月次報告書: A4縦。追加ライブラリ不要（window.print）。
 import type { ShiftSnapshot } from '../../shared/shiftStore.js'
+import { printHtml } from '../../shared/printHtml.js'
 import type { BhtMonth } from '../../pilot/bhtJune.js'
 import { COMPANY, SITE } from '../../pilot/bulgari.js'
 
@@ -37,13 +38,7 @@ const baseCss = (landscape: boolean): string => `
   .lg span{display:inline-block;border:1px solid #b9c1cf;border-radius:3px;padding:1px 6px;margin-right:4px;}
 `
 
-function printDoc(html: string, landscape = false): boolean {
-  const w = window.open('', '_blank', `width=${landscape ? 1123 : 794},height=900`)
-  if (w === null) return false
-  w.document.open(); w.document.write(html); w.document.close(); w.focus()
-  setTimeout(() => { try { w.print() } catch { /* ignore */ } }, 300)
-  return true
-}
+function printDoc(html: string, _landscape = false): boolean { return printHtml(html) }
 
 /** 配置予定表HTML（予定・当月シフトから）。 */
 export function buildPlacementPlanHtml(snap: ShiftSnapshot): string {

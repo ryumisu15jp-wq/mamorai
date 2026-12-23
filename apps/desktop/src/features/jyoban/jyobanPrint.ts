@@ -1,4 +1,5 @@
 // [上番報告] 現場に掲示する報告用QR（A4縦）を印刷様式HTMLで生成し、印刷(PDF保存)する。
+import { printHtml } from '../../shared/printHtml.js'
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
 
 export function printSiteQr(siteName: string, url: string, qrDataUrl: string): boolean {
@@ -26,11 +27,5 @@ export function printSiteQr(siteName: string, url: string, qrDataUrl: string): b
   </ol>
   <div class="url">${esc(url)}</div>
 </body></html>`
-  const w = window.open('', '_blank', 'width=820,height=1100')
-  if (w === null) return false
-  w.document.open()
-  w.document.write(html)
-  w.document.close()
-  w.addEventListener('load', () => { w.focus(); w.print() })
-  return true
+  return printHtml(html)
 }
