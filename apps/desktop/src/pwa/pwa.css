@@ -128,3 +128,15 @@ input,select{font:inherit}
 .set-menu-sub{font-size:13px;color:var(--muted);line-height:1.45}
 .set-menu-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 .set-menu-go{flex:none;font-size:26px;color:var(--muted);line-height:1}
+
+/* ポイント */
+.pt-hero{display:grid;gap:2px;text-align:center;padding:18px 14px}
+.pt-hero-label{color:var(--muted);font-size:13px}
+.pt-hero-num{font-size:18px}
+.pt-hero-num b{font-size:40px;font-weight:800}
+.pt-hero-sub{color:var(--muted);font-size:12px}
+.pt-k{display:block;color:var(--muted);font-size:12px}
+.pt-v{font-size:18px}
+.pt-plus{color:#0a7a3d}
+.pt-minus{color:var(--off)}
+.pt-expired{opacity:.55}
