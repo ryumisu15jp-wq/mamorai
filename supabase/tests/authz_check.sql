@@ -88,7 +88,7 @@ do $$ begin
   perform company_create_site('管理現場','A-77','x','1234');
   insert into t_r values (6,'管理者は勤務員の登録・現場の作成ができる', true, '');
 exception when others then insert into t_r values (6,'管理者は勤務員の登録・現場の作成ができる', false, sqlerrm); end $$;
--- 7〜11 休暇（表: 訂正・休暇の申請と承認 — 本社＝編集・管制＝閲覧（担当現場）・本部＝閲覧・教育部＝使えない）
+-- 7〜11 休暇（表: 訂正・休暇の申請と承認 — 本社＝編集・管制＝閲覧（担当現場）・本部＝編集（0425）・教育部＝使えない）
 select set_config('request.jwt.claim.sub', '11111111-0000-0000-0000-000000000002', false);
 do $$ begin
   insert into t_r values (7,'本社PC（編集）は休暇を全件見られる', (select count(*) from company_list_leave()) = 2, '');
@@ -112,18 +112,17 @@ do $$ declare n int := 0; begin
 end $$;
 select set_config('request.jwt.claim.sub', '11111111-0000-0000-0000-000000000001', false);
 do $$ declare n int := 0; begin
-  begin perform company_approve_leave('1e000000-0000-0000-0000-000000000001', '{}'::jsonb); exception when others then n := n + 1; end;
-  insert into t_r values (11,'本部（閲覧）は自社の休暇を全件見られるが、承認はできない', (select count(*) from company_list_leave()) = 2 and n = 1, n::text);
+  begin perform company_approve_leave('1e000000-0000-0000-0000-000000000001', '{"by":"本部"}'::jsonb); exception when others then n := n + 1; end;
+  insert into t_r values (11,'本部（編集・0425）は自社の休暇を全件見られ、承認できる', (select count(*) from company_list_leave()) = 2 and n = 0
+    and (select status from company_list_leave() where id = '1e000000-0000-0000-0000-000000000001') = '会社承認', n::text);
 end $$;
--- 12 本社PCは承認・却下できる
+-- 12 本社PCも却下できる
 select set_config('request.jwt.claim.sub', '11111111-0000-0000-0000-000000000002', false);
 do $$ begin
-  perform company_approve_leave('1e000000-0000-0000-0000-000000000001', '{"by":"本社"}'::jsonb);
   perform company_reject_leave('1e000000-0000-0000-0000-000000000002', '本社');
-  insert into t_r values (12,'本社PC（編集）は休暇を承認・却下できる',
-    (select status from company_list_leave() where id = '1e000000-0000-0000-0000-000000000001') = '会社承認'
-    and (select status from company_list_leave() where id = '1e000000-0000-0000-0000-000000000002') = '却下', '');
-exception when others then insert into t_r values (12,'本社PC（編集）は休暇を承認・却下できる', false, sqlerrm); end $$;
+  insert into t_r values (12,'本社PC（編集）は休暇を却下できる',
+    (select status from company_list_leave() where id = '1e000000-0000-0000-0000-000000000002') = '却下', '');
+exception when others then insert into t_r values (12,'本社PC（編集）は休暇を却下できる', false, sqlerrm); end $$;
 reset role;
 
 select n||'. '||case when ok then 'PASS' else 'FAIL' end||'  '||name||case when ok then '' else '  ['||left(coalesce(detail,''),200)||']' end from t_r order by n;

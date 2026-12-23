@@ -57,15 +57,27 @@ export async function rejectAtSite(id: string, by: string): Promise<void> {
 
 // 会社(/co, Auth)
 export async function listForCompany(): Promise<LeaveReq[]> {
-  if (DB()) { const { data } = await getSupabase()!.rpc('company_list_leave'); return ((data as Row[]) ?? []).map(fromRow) }
+  if (DB()) {
+    const { data, error } = await getSupabase()!.rpc('company_list_leave')
+    if (error !== null) throw new Error(error.message)
+    return ((data as Row[]) ?? []).map(fromRow)
+  }
   return localList()
 }
 export async function approveCompany(id: string, approver: Approver): Promise<void> {
-  if (DB()) { await getSupabase()!.rpc('company_approve_leave', { p_id: id, p_approver: approver }); return }
+  if (DB()) {
+    const { error } = await getSupabase()!.rpc('company_approve_leave', { p_id: id, p_approver: approver })
+    if (error !== null) throw new Error(error.message)
+    return
+  }
   localApproveCompany(id, approver)
 }
 export async function rejectAtCompany(id: string, by: string): Promise<void> {
-  if (DB()) { await getSupabase()!.rpc('company_reject_leave', { p_id: id, p_by: by }); return }
+  if (DB()) {
+    const { error } = await getSupabase()!.rpc('company_reject_leave', { p_id: id, p_by: by })
+    if (error !== null) throw new Error(error.message)
+    return
+  }
   localReject(id, by)
 }
 

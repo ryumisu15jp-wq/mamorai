@@ -47,7 +47,7 @@ grant insert, select on t_r to anon, authenticated;
 
 -- 1 初期値は PcRoles の表どおり（13機能×7ロール）
 do $$ declare exp text[] := array[
- 'duty_punch:MSSNNNN','board:NSSVEVN','shift:MVSEEVN','requests:MNSEVVN','directive:NNSNEVN','site_settings:NNSEVEN','staff_info:MNVEVVV',
+ 'duty_punch:MSSNNNN','board:NSSVEEN','shift:MVSEEVN','requests:MNSEVEN','directive:NNSNEVN','site_settings:NNSEVEN','staff_info:MNVEVVV',
  'points_grant:NNNEEVN','points_budget:NNNEVEN','edu_take:MNMMMMM','edu_manage:NNNVNVE','edu_records:MNSVNVE','roles:NNNVNEN'];
  e text; f text; s text; got text; bad text := ''; n int := 0;
 begin
@@ -65,7 +65,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-0000-0000-0000-000000000001', false);
 do $$ declare j jsonb; begin
   j := company_my_permissions();
-  insert into t_r values (2,'本部の権限は表どおり（権限ロール設定=編集、訂正・休暇・上下番ボード=閲覧）', j->>'role' = 'company_admin' and j->'features'->>'roles' = 'E' and j->'features'->>'requests' = 'V' and j->'features'->>'board' = 'V', j::text);
+  insert into t_r values (2,'本部の権限は表どおり（権限ロール設定=編集、訂正・休暇・上下番ボード=編集（0425））', j->>'role' = 'company_admin' and j->'features'->>'roles' = 'E' and j->'features'->>'requests' = 'E' and j->'features'->>'board' = 'E', j::text);
 end $$;
 select set_config('request.jwt.claim.sub', '11111111-0000-0000-0000-000000000003', false);
 do $$ declare j jsonb; begin
