@@ -11,7 +11,8 @@
     { "source": "/s", "destination": "/app/index.html" },
     { "source": "/s/:path*", "destination": "/app/index.html" },
     { "source": "/tradmin", "destination": "/app/index.html" },
-    { "source": "/tradmin/:path*", "destination": "/app/index.html" }
+    { "source": "/tradmin/:path*", "destination": "/app/index.html" },
+    { "source": "/app/r/:token", "destination": "/app/index.html" }
   ],
   "headers": [
     {
