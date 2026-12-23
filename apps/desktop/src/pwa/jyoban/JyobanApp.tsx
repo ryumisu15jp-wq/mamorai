@@ -9,7 +9,7 @@ import {
 } from '@mamorai/input-core'
 import {
   fetchContext, registerDevice, submitReport, flushOutbox, outbox,
-  saveDevice, localNow, resolveStart, rememberSite, forgetSite, recentSites,
+  saveDevice, localNow, resolveStart, rememberSite, forgetSite, pruneStaleSites, recentSites,
   ReportAuthError, NetworkError,
   type ReportContext, type CtxSlot, type ReportType, type Device, type RecentSite,
 } from './reportApi.js'
@@ -314,6 +314,7 @@ export function JyobanApp({ pathname = '/app/r/', initialToken, initialSlotId, i
       const c = await fetchContext(token)
       setCtx(c); setLoadErr(null)
       rememberSite(token, c.site.name)
+      void pruneStaleSites(token, c.site.name)
       setSlotId((cur) => (cur !== null && c.slots.some((s) => s.id === cur) ? cur : (initialSlotId !== undefined && c.slots.some((s) => s.id === initialSlotId) ? initialSlotId : c.slots[0]?.id ?? null)))
     } catch (e) {
       const msg = (e as Error).message

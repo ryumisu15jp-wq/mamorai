@@ -7,7 +7,7 @@ import { reportButtons } from '@mamorai/input-core'
 import { JyobanApp } from './JyobanApp.js'
 import { QrScanner } from './QrScanner.js'
 import {
-  fetchContext, rememberSite, recentSites, localNow, NetworkError,
+  fetchContext, rememberSite, forgetSite, pruneStaleSites, recentSites, localNow, NetworkError,
   type RecentSite, type ReportContext, type ReportType, type CtxSlot,
 } from './reportApi.js'
 import { DcIcon } from '../icons.js'
@@ -40,9 +40,19 @@ export function JyobanTab({ deviceError, staffName }: { deviceError: string | nu
     fetchContext(token)
       .then((c) => {
         setCtx(c); setLoadErr(null)
+        void pruneStaleSites(token, c.site.name).then((r) => { if (r) setSites(recentSites()) })
         setSlotId((cur) => (cur !== null && c.slots.some((s) => s.id === cur) ? cur : c.slots[0]?.id ?? null))
       })
-      .catch((e: Error) => setLoadErr(e instanceof NetworkError ? '通信できません。電波の良い場所で開き直してください' : e.message))
+      .catch((e: Error) => {
+        // QRが再発行されて使えなくなった現場は一覧から外し、ほかに覚えている現場があればそちらを開く
+        if (!(e instanceof NetworkError) && e.message.startsWith('QRコードが無効')) {
+          forgetSite(token)
+          const rest = recentSites(); setSites(rest); setToken(rest[0]?.token ?? null)
+          setMsg({ ok: false, text: 'この現場のQRは使えなくなりました（再発行されています）。現場に掲示された新しいQRを読み取ってください。' })
+          return
+        }
+        setLoadErr(e instanceof NetworkError ? '通信できません。電波の良い場所で開き直してください' : e.message)
+      })
   }, [token])
   useEffect(() => { if (view.kind === 'home') load() }, [load, view.kind])
 
@@ -52,6 +62,7 @@ export function JyobanTab({ deviceError, staffName }: { deviceError: string | nu
       .then((c) => {
         rememberSite(t, c.site.name)
         setSites(recentSites()); setToken(t)
+        void pruneStaleSites(t, c.site.name).then((r) => { if (r) setSites(recentSites()) })
         setMsg({ ok: true, text: `${c.site.name} を登録しました` })
         setView({ kind: 'home' })
       })

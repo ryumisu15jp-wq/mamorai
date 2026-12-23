@@ -9,7 +9,7 @@ import { TrainingApplyPwa } from './screens/TrainingApplyPwa.js'
 import { Notices } from './screens/Notices.js'
 import { JyobanTab } from './jyoban/JyobanTab.js'
 import { JYOBAN_ONLY } from '../shared/operationMode.js'
-import { ensureLoginDevice, saveDevice, loadDevice, registerDevice, fetchContext, rememberSite } from './jyoban/reportApi.js'
+import { ensureLoginDevice, saveDevice, loadDevice, registerDevice, fetchContext, rememberSite, pruneStaleSites } from './jyoban/reportApi.js'
 import { siteCodes } from '../shared/runtimeCtx.js'
 import { Settings } from './screens/Settings.js'
 import { AppHeader, TabBar, Drawer, type Page, type TabDef, type MenuItem } from './dc/Chrome.js'
@@ -117,6 +117,7 @@ export function WorkerApp({ qrToken }: { qrToken?: string } = {}): JSX.Element {
     fetchContext(qrToken)
       .then((c) => {
         rememberSite(qrToken, c.site.name); setQrSite(c.site.name)
+        void pruneStaleSites(qrToken, c.site.name)
         const d = loadDevice()
         if (c.staff !== null && d !== null) { setStaff({ no: c.staff.no, name: c.staff.name, dob: '', dept: '', sites: [c.site.name] }); setSite(c.site.name) }
       })
