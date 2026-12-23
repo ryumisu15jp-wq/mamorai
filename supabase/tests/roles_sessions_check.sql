@@ -166,8 +166,8 @@ end $$;
 -- 24 本社PCはメンバー管理できない・上番の設定を変えられない
 select set_config('request.jwt.claim.sub', '11111111-0000-0000-0000-000000000002', false);
 do $$ begin perform * from company_list_members();
-  insert into t_r values (24,'本社PCはメンバー管理不可', false, 'listed');
-exception when others then insert into t_r values (24,'本社PCはメンバー管理不可', sqlerrm like '%管理者だけ%', sqlerrm); end $$;
+  insert into t_r values (24,'本社PCはメンバー一覧を見られる（0424: 本社にもアカウント管理を許可）', true, null);
+exception when others then insert into t_r values (24,'本社PCはメンバー一覧を見られる（0424: 本社にもアカウント管理を許可）', false, sqlerrm); end $$;
 do $$ begin perform company_set_shared_device('a1000000-0000-0000-0000-000000000001', true);
   insert into t_r values (25,'本社PCは上番の設定を変えられない', false, 'changed');
 exception when others then insert into t_r values (25,'本社PCは上番の設定を変えられない', sqlerrm like '対象現場が自社ではありません%', sqlerrm); end $$;
