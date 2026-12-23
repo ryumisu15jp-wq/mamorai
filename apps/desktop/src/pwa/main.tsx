@@ -1,7 +1,7 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { WorkerApp } from './WorkerApp.js'
-import { JyobanApp } from './jyoban/JyobanApp.js'
+import { tokenFromPath } from './jyoban/reportApi.js'
 import '../styles/tokens.css'
 import './pwa.css'
 
@@ -16,7 +16,7 @@ if (isJyoban) {
 }
 createRoot(el).render(
   <React.StrictMode>
-    {isJyoban ? <JyobanApp pathname={path} /> : <WorkerApp />}
+    {isJyoban ? <WorkerApp qrToken={tokenFromPath(path) ?? undefined} /> : <WorkerApp />}
   </React.StrictMode>
 )
 
