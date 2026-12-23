@@ -11,7 +11,7 @@
 --  ② このファイルを SQL Editor で実行する
 -- ログイン情報（実在の人・会社とは無関係の架空の値）
 --   会社コード: DEMO-0001
---   現場PC:     現場コード DEMO-A / 現場PIN 2468
+--   現場PC:     現場コード DEMO-01 / 現場PIN 2468
 --   勤務員:     社員番号 80001（デモ 太郎）PIN 1234 ／ 80002（デモ 花子）PIN 5678 ／ 80003（デモ 次郎）PIN 1357
 -- 本番の実データ・実在の氏名/生年月日/PIN は入れないこと。デモを消すときは末尾のコメントの SQL。
 -- ------------------------------------------------------------------
@@ -25,21 +25,21 @@ begin
     insert into public.companies(name, code) values ('デモ警備株式会社', 'DEMO-0001') returning id into v_c;
   end if;
 
-  select id into v_a from public.sites where company_id = v_c and code = 'DEMO-A';
+  select id into v_a from public.sites where company_id = v_c and code = 'DEMO-01';
   if v_a is null then
     insert into public.sites(name, code, company_id, report_token, shared_device_enabled)
-    values ('デモ現場A', 'DEMO-A', v_c, translate(encode(extensions.gen_random_bytes(18), 'base64'), '+/=', 'abc'), false) returning id into v_a;
+    values ('デモ現場A', 'DEMO-01', v_c, translate(encode(extensions.gen_random_bytes(18), 'base64'), '+/=', 'abc'), false) returning id into v_a;
   end if;
-  select id into v_b from public.sites where company_id = v_c and code = 'DEMO-B';
+  select id into v_b from public.sites where company_id = v_c and code = 'DEMO-02';
   if v_b is null then
     insert into public.sites(name, code, company_id, report_token, shared_device_enabled)
-    values ('デモ現場B', 'DEMO-B', v_c, translate(encode(extensions.gen_random_bytes(18), 'base64'), '+/=', 'abc'), false) returning id into v_b;
+    values ('デモ現場B', 'DEMO-02', v_c, translate(encode(extensions.gen_random_bytes(18), 'base64'), '+/=', 'abc'), false) returning id into v_b;
   end if;
 
   -- 現場PCのログイン（会社コード＋現場コード＋PIN）
-  if not exists (select 1 from public.app_site_credentials where company_code = 'DEMO-0001' and site_code = 'DEMO-A') then
+  if not exists (select 1 from public.app_site_credentials where company_code = 'DEMO-0001' and site_code = 'DEMO-01') then
     insert into public.app_site_credentials(company_code, site_code, pin_hash, site_id, company_id, site_name)
-    values ('DEMO-0001', 'DEMO-A', extensions.crypt('2468', extensions.gen_salt('bf')), v_a, v_c, 'デモ現場A');
+    values ('DEMO-0001', 'DEMO-01', extensions.crypt('2468', extensions.gen_salt('bf')), v_a, v_c, 'デモ現場A');
   end if;
 
   -- 勤務員（社員番号 80001〜80003）
