@@ -171,3 +171,6 @@
 .pc-pt th { color: var(--mm-sub); font-weight: 600; }
 .pc-pt tr.is-on { background: #eef6ff; }
 .pc-pt tr.is-void td { color: var(--mm-sub); text-decoration: line-through; }
+
+/* 現場の追加 */
+.pc-site-add { display: grid; gap: 12px; max-width: 520px; }
