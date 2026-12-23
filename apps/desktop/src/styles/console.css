@@ -144,3 +144,15 @@
 .pc-roles-hist { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--mm-sub); }
 .pc-roles-hist li { padding: 6px 0; border-bottom: 1px solid var(--mm-line); }
 .pc-h2 { font-size: 15px; font-weight: 700; margin: 0 0 8px; }
+
+/* 社員の追加 */
+.pc-mem-form { display: grid; gap: 12px; max-width: 520px; }
+.pc-mem-form label { display: grid; gap: 4px; font-size: 13px; color: var(--mm-sub); }
+.pc-mem-form input[type="email"], .pc-mem-form input[type="text"], .pc-mem-form select { padding: 8px 10px; border: 1px solid var(--mm-line); border-radius: 8px; font-size: 14px; }
+.pc-mem-pwrow { display: flex; gap: 8px; }
+.pc-mem-pwrow input { flex: 1; min-width: 0; }
+.pc-mem-sites { border: 1px solid var(--mm-line); border-radius: 8px; padding: 8px 12px; display: grid; gap: 6px; }
+.pc-mem-pw { font-size: 20px; letter-spacing: .08em; padding: 6px 10px; background: #f3f5f8; border-radius: 6px; }
+.pc-mem { border-collapse: collapse; width: 100%; font-size: 13px; }
+.pc-mem th, .pc-mem td { padding: 8px; border-bottom: 1px solid var(--mm-line); text-align: left; }
+.pc-mem th { color: var(--mm-sub); font-weight: 600; }

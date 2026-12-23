@@ -5,6 +5,7 @@ import cors from 'cors'
 import { createRiskRouter } from './routes/risk.js'
 import { createShiftOptimizeRouter } from './routes/shift-optimize.js'
 import { createJyobanCallsRouter } from './routes/jyoban-calls.js'
+import { createMembersRouter } from './routes/members.js'
 
 const PORT = Number(process.env.PORT ?? 3001)
 // 開発用に許可オリジンを限定（Vite dev サーバ）。本番は環境変数で上書きする。
@@ -24,6 +25,8 @@ export function createApp(): Express {
   app.use('/api/shift', createShiftOptimizeRouter())
   // /api/jobs/jyoban-calls は外部スケジューラ専用（Bearer CRON_SECRET）。未報告の起床・出発・上番・下番を通知する。
   app.use('/api/jobs/jyoban-calls', createJyobanCallsRouter())
+  // /api/members は、本部・本社が社員のアカウントを作る（service_role はこの層のみ。Bearer＝ログイン中のアクセストークン）。
+  app.use('/api/members', createMembersRouter())
   return app
 }
 
