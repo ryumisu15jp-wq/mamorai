@@ -1,5 +1,5 @@
 // [会社] 有給申請の最終承認。現場が一次承認した申請(現場承認)を会社担当者が最終承認する。
-// 承認時、会社担当者の印・署名が自動付与され、有給休暇申請書(A5・様式準拠)PDFを出力する。
+// 承認時、会社担当者の印・署名が自動付与される。有給休暇申請書(A5・様式準拠)PDFは、承認とは別に「申請書PDF」で出力する。
 import { useEffect, useMemo, useState } from 'react'
 import { COMPANY_APPROVERS } from '../../pilot/bulgari.js'
 import { buildSealSvg, buildSignatureSvg } from '../../lib/sealSignature.js'
@@ -12,7 +12,9 @@ export function LeaveApproval(): JSX.Element {
   const [rows, setRows] = useState<LeaveReq[]>([])
   const [approverName, setApproverName] = useState<string>(() => COMPANY_APPROVERS[0]!.name)
   const [toast, setToast] = useState<string | null>(null)
-  const load = (): void => { void listForCompany().then(setRows) }
+  const [loadErr, setLoadErr] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const load = (): void => { void listForCompany().then((r) => { setRows(r); setLoadErr(null) }).catch((e: unknown) => setLoadErr(e instanceof Error ? e.message : '申請を読み込めませんでした')) }
   useEffect(() => { load(); return subscribe(load) }, [])
 
   const approver = COMPANY_APPROVERS.find((a) => a.name === approverName) ?? COMPANY_APPROVERS[0]!
@@ -27,18 +29,25 @@ export function LeaveApproval(): JSX.Element {
     siteApprover: r.siteApprover, companyApprover: r.companyApprover,
   })
 
-  const approveAndOutput = (r: LeaveReq): void => {
+  // 承認と、申請書のPDF出力は分ける（承認は反映だけ。PDFは承認済みの行の「申請書PDF」から）
+  const approve = (r: LeaveReq): void => {
     const ca = { name: approver.name, title: approver.title, date: today }
+    setBusyId(r.id)
     void approveCompany(r.id, ca)
-      .then(() => {
-        load()
-        if (!printLeaveForm(toForm({ ...r, status: '会社承認', companyApprover: ca }))) setToast('ポップアップがブロックされました。許可してください。')
-        else setToast(`${r.name} さんの申請を承認し、有給休暇申請書(A5)を出力しました`)
-      })
+      .then(() => { load(); setToast(`${r.name} さんの申請を承認しました。申請書は「申請書PDF」から出力できます`) })
       .catch((e: unknown) => setToast(e instanceof Error ? e.message : '承認に失敗しました'))
+      .finally(() => setBusyId(null))
   }
-  const reOutput = (r: LeaveReq): void => { printLeaveForm(toForm(r)) }
-  const reject = (r: LeaveReq): void => { void rejectAtCompany(r.id, `会社(${approver.title} ${approver.name})`).then(() => { load(); setToast(`${r.name} さんの申請を却下しました`) }) }
+  const output = (r: LeaveReq): void => {
+    if (!printLeaveForm(toForm(r))) setToast('印刷画面を開けませんでした。もう一度お試しください')
+  }
+  const reject = (r: LeaveReq): void => {
+    setBusyId(r.id)
+    void rejectAtCompany(r.id, `会社(${approver.title} ${approver.name})`)
+      .then(() => { load(); setToast(`${r.name} さんの申請を却下しました`) })
+      .catch((e: unknown) => setToast(e instanceof Error ? e.message : '却下に失敗しました'))
+      .finally(() => setBusyId(null))
+  }
 
   return (
     <div className="page">
@@ -64,6 +73,7 @@ export function LeaveApproval(): JSX.Element {
         </div>
       </section>
 
+      {loadErr !== null && <p className="field-err" role="alert">{loadErr}</p>}
       <section className="card" aria-label="有給申請一覧">
         <div className="card-h"><h2>申請一覧</h2><span className="muted">{rows.length} 件</span></div>
         <div className="card-b">
@@ -80,11 +90,11 @@ export function LeaveApproval(): JSX.Element {
                   <td>
                     {r.status === '現場承認' ? (
                       <span className="row-actions" style={{ gap: 6 }}>
-                        <button type="button" className="btn-sm btn-approve" onClick={() => approveAndOutput(r)}>承認してPDF出力</button>
-                        <button type="button" className="btn-sm btn-reject" onClick={() => reject(r)}>却下</button>
+                        <button type="button" className="btn-sm btn-approve" disabled={busyId === r.id} onClick={() => approve(r)}>承認</button>
+                        <button type="button" className="btn-sm btn-reject" disabled={busyId === r.id} onClick={() => reject(r)}>却下</button>
                       </span>
                     ) : r.status === '会社承認' ? (
-                      <button type="button" className="btn-sm" onClick={() => reOutput(r)}>申請書PDF</button>
+                      <button type="button" className="btn-sm" onClick={() => output(r)}>申請書PDF</button>
                     ) : r.status === '申請中' ? <span className="muted">現場の承認待ち</span>
                       : <span className="muted">—</span>}
                   </td>
