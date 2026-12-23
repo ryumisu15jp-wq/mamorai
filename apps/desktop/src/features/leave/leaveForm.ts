@@ -2,6 +2,7 @@
 // 承認時は、現場責任者・会社担当者の印影＋署名を自動押印する（氏名から自動生成）。
 // 用紙: ISO A5 (148×210mm)。ブラウザ標準の印刷ダイアログで「A5・PDFに保存」できる。
 import { buildSealSvg, buildSignatureSvg } from '../../lib/sealSignature.js'
+import { printHtml } from '../../shared/printHtml.js'
 
 export interface LeaveApprover { name: string; title: string; date?: string }
 
@@ -103,13 +104,5 @@ export function buildLeaveFormHtml(f: LeaveForm): string {
 
 /** 別ウィンドウで様式を開き、印刷(PDF保存)ダイアログを出す。 */
 export function printLeaveForm(f: LeaveForm): boolean {
-  const html = buildLeaveFormHtml(f)
-  const w = window.open('', '_blank', 'width=760,height=1040')
-  if (w === null) return false
-  w.document.open()
-  w.document.write(html)
-  w.document.close()
-  w.focus()
-  setTimeout(() => { try { w.print() } catch { /* ignore */ } }, 300)
-  return true
+  return printHtml(buildLeaveFormHtml(f))
 }
