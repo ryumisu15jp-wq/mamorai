@@ -191,6 +191,25 @@ export async function setSharedDevice(siteId: string, enabled: boolean): Promise
   writeLocal(s)
 }
 
+export interface SiteIpLock { ipLock: boolean; registered: boolean; registeredIp: string | null; recordedAt: string | null }
+
+/** 現場PCのIP制限の状態（管理者・担当の支店のみ）。デモ（DBなし）は制限なし。 */
+export async function getSiteIpLock(siteId: string): Promise<SiteIpLock> {
+  if (!DB()) return { ipLock: false, registered: false, registeredIp: null, recordedAt: null }
+  const { data, error } = await getSupabase()!.rpc('company_get_site_ip_lock', { p_site_id: siteId })
+  fail(error)
+  const r = (Array.isArray(data) ? data[0] : data) as { ip_lock: boolean; registered: boolean; registered_ip: string | null; recorded_at: string | null } | undefined
+  return { ipLock: r?.ip_lock ?? true, registered: r?.registered ?? false, registeredIp: r?.registered_ip ?? null, recordedAt: r?.recorded_at ?? null }
+}
+
+/** IP制限の使う/止める、登録のリセット（reset=true で、次のログインのPCを登録し直す）。 */
+export async function setSiteIpLock(siteId: string, lock: boolean, reset: boolean): Promise<SiteIpLock> {
+  if (!DB()) throw new Error('この環境ではIP制限を使えません')
+  const { error } = await getSupabase()!.rpc('company_set_site_ip_lock', { p_site_id: siteId, p_lock: lock, p_reset: reset })
+  fail(error)
+  return getSiteIpLock(siteId)
+}
+
 /** 現場の位置確認の設定を読む（管理者・担当の支店のみ）。 */
 export async function getSiteGeofence(siteId: string): Promise<SiteGeofenceSettings> {
   if (DB()) {

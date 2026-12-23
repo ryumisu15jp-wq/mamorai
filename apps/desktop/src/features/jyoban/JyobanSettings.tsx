@@ -9,8 +9,8 @@ import {
 } from '@mamorai/input-core'
 import {
   listSites, listSlots, saveSlot, issueReportToken, setSharedDevice, publicOrigin,
-  getSiteGeofence, setSiteGeofence,
-  JyobanValidationError, type JyobanSite, type SiteGeofenceSettings,
+  getSiteGeofence, setSiteGeofence, getSiteIpLock, setSiteIpLock,
+  JyobanValidationError, type JyobanSite, type SiteGeofenceSettings, type SiteIpLock,
 } from './jyobanApi.js'
 import { printSiteQr } from './jyobanPrint.js'
 import {
@@ -360,6 +360,50 @@ function QrCard({ site, onIssued }: { site: JyobanSite; onIssued: (msg: string) 
   )
 }
 
+/** 現場管理PCのIP制限。最初にログインしたPCのIPを記録し、別のIPからのログインを断る。PCを替えたら「登録をリセット」。 */
+function IpLockCard({ site, onMsg }: { site: JyobanSite; onMsg: (m: string) => void }): JSX.Element {
+  const [st, setSt] = useState<SiteIpLock | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  useEffect(() => {
+    let alive = true
+    setSt(null); setErr(null)
+    void getSiteIpLock(site.id).then((r) => { if (alive) setSt(r) }).catch((e: Error) => { if (alive) setErr(e.message) })
+    return () => { alive = false }
+  }, [site.id])
+  const run = (lock: boolean, reset: boolean, done: string): void => {
+    setBusy(true)
+    void setSiteIpLock(site.id, lock, reset).then((r) => { setSt(r); onMsg(done) }).catch((e: Error) => onMsg(`変更できませんでした: ${e.message}`)).finally(() => setBusy(false))
+  }
+  return (
+    <section className="card" aria-label="現場PCのIP制限">
+      <div className="card-h"><h2>現場PCのIP制限</h2></div>
+      <div className="card-b">
+        {err !== null && <p className="field-err">{err}</p>}
+        {st === null && err === null && <p className="muted">読み込み中…</p>}
+        {st !== null && (
+          <>
+            <Switch on={st.ipLock} label="現場PCのIP制限" onText="使う" offText="止める" onChange={(v) => { if (!busy) run(v, false, v ? 'IP制限を使います' : 'IP制限を止めました') }} />
+            <p className="muted" style={{ marginTop: 8 }}>
+              {!st.ipLock
+                ? 'IP制限を止めています。現場PINが合えば、どのPCからでもログインできます。'
+                : st.registered
+                  ? `登録済みのPC: ${st.registeredIp ?? '—'}（${st.recordedAt ? new Date(st.recordedAt).toLocaleString('ja-JP') : ''} に記録）。別のIPからは、現場PINが合ってもログインできません。`
+                  : 'まだPCを登録していません。現場PCで最初にログインしたPCのIPを、自動で記録します。'}
+            </p>
+            {st.ipLock && st.registered && (
+              <button type="button" className="btn jy-btn-danger" disabled={busy}
+                onClick={() => { if (window.confirm('登録済みのPCをリセットします。いまログイン中の現場PCはログアウトされ、次に最初にログインしたPCが新しく登録されます。よろしいですか？')) run(true, true, 'PCの登録をリセットしました') }}>
+                PCの登録をリセット
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
 /** 上番・下番の位置確認（現場の地点と範囲）。地点は Googleマップの Plus Code（例: MQH9+JM9 中央区、東京都）か緯度・経度で入れる。 */
 function GeofenceCard({ site, onMsg }: { site: JyobanSite; onMsg: (m: string) => void }): JSX.Element {
   const [saved, setSaved] = useState<SiteGeofenceSettings | null>(null)
@@ -564,6 +608,8 @@ export function JyobanSettings(): JSX.Element {
               </section>
               <QrCard site={site} onIssued={(m) => { setToast(m); void reloadSites() }} />
             </div>
+
+            <IpLockCard site={site} onMsg={setToast} />
 
             <GeofenceCard site={site} onMsg={setToast} />
 

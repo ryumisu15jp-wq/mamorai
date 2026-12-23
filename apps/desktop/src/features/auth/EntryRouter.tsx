@@ -3,7 +3,7 @@
 //   /s/       → 施設（現場）
 //   /tradmin/ → 運営（TRYANGROW）
 //   その他     → 認証済みなら本体アプリ（既定は会社導線）
-// サービスページ(/)・LP(/lp) は静的HTMLでSPA外（Webサーバ側でルーティング）。
+// サービスページ・LP は置かない。/ と /lp は Webサーバ側（vercel.json）で /app へ転送する。
 import { useEffect, useState } from 'react'
 import { App } from '../../App.js'
 import { CompanyLogin } from './CompanyLogin.js'

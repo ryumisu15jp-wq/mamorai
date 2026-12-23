@@ -8,7 +8,6 @@ import { ShiftHope } from './screens/ShiftHope.js'
 import { TrainingApplyPwa } from './screens/TrainingApplyPwa.js'
 import { Notices } from './screens/Notices.js'
 import { JyobanTab } from './jyoban/JyobanTab.js'
-import { JYOBAN_ONLY } from '../shared/operationMode.js'
 import { ensureLoginDevice, saveDevice, loadDevice, registerDevice, fetchContext, rememberSite, pruneStaleSites } from './jyoban/reportApi.js'
 import { siteCodes } from '../shared/runtimeCtx.js'
 import { Settings } from './screens/Settings.js'
@@ -80,17 +79,15 @@ const TABS: TabDef[] = [
   { key: 'home', label: '上下番', icon: 'home' },
   { key: 'cal', label: 'カレンダー', icon: 'calendar' },
   { key: 'req', label: '申請', icon: 'request' },
-  ...(JYOBAN_ONLY ? [] : [{ key: 'share', label: '共有', icon: 'share' } as TabDef]),
+  { key: 'share', label: '共有', icon: 'share' },
 ]
 const MENU: MenuItem[] = [
   { key: 'home', label: '上下番', icon: 'home' },
   { key: 'cal', label: '勤怠カレンダー', icon: 'calendar' },
   { key: 'req', label: '申請（訂正・休暇）', icon: 'request' },
-  ...(JYOBAN_ONLY ? [] : [
-    { key: 'share', label: '業務共有・お知らせ', icon: 'share' } as MenuItem,
-    { key: 'hope', label: 'シフト希望', icon: 'shift' } as MenuItem,
-    { key: 'training', label: '社内教育（講習会の申込）', icon: 'edu' } as MenuItem,
-  ]),
+  { key: 'share', label: '業務共有・お知らせ', icon: 'share' },
+  { key: 'hope', label: 'シフト希望', icon: 'shift' },
+  { key: 'training', label: '社内教育（講習会の申込）', icon: 'edu' },
   { key: 'settings', label: '設定', icon: 'settings' },
 ]
 const TITLE: Record<Page, string> = { home: '上下番', cal: '勤怠カレンダー', req: '申請', share: 'お知らせ', settings: '設定', hope: 'シフト希望', training: '社内教育' }
@@ -144,15 +141,15 @@ export function WorkerApp({ qrToken }: { qrToken?: string } = {}): JSX.Element {
 
   return (
     <div className={`pwa-shell${page === 'home' ? ' is-home' : ''}`}>
-      <AppHeader title={TITLE[page]} home={page === 'home'} onMenu={() => setMenu(true)} onBell={JYOBAN_ONLY ? undefined : () => go('share')} />
+      <AppHeader title={TITLE[page]} home={page === 'home'} onMenu={() => setMenu(true)} onBell={() => go('share')} />
       <main className="pwa-main">
         {page === 'home' && <JyobanTab deviceError={deviceError} staffName={staff.name} />}
         {page === 'cal' && <CalendarScreen onRequest={(d) => { setReqDate(d); go('req') }} />}
         {page === 'req' && <RequestsScreen staff={staff} site={site} openCorrection={reqDate} />}
         {page === 'settings' && <Settings staff={staff} onBack={() => go('home')} onLogout={logout} />}
-        {!JYOBAN_ONLY && page === 'share' && <Notices />}
-        {!JYOBAN_ONLY && page === 'hope' && <ShiftHope staff={staff} site={site} />}
-        {!JYOBAN_ONLY && page === 'training' && <TrainingApplyPwa staff={staff} />}
+        {page === 'share' && <Notices />}
+        {page === 'hope' && <ShiftHope staff={staff} site={site} />}
+        {page === 'training' && <TrainingApplyPwa staff={staff} />}
       </main>
       {showTabs && <TabBar tabs={TABS} active={page} onPick={go} />}
       {menu && <Drawer items={MENU} active={page} name={staff.name} sub={`No.${staff.no}${site ? ` ・ ${site}` : ''}`} onPick={go} onClose={() => setMenu(false)} onLogout={logout} />}

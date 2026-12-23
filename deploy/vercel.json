@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    { "source": "/", "destination": "/app", "permanent": false },
+    { "source": "/lp", "destination": "/app", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/co", "destination": "/console/index.html" },
     { "source": "/co/:path*", "destination": "/console/index.html" },
@@ -9,8 +13,7 @@
     { "source": "/s/:path*", "destination": "/console/index.html" },
     { "source": "/tradmin", "destination": "/console/index.html" },
     { "source": "/tradmin/:path*", "destination": "/console/index.html" },
-    { "source": "/app/:path*", "destination": "/app/index.html" },
-    { "source": "/lp", "destination": "/lp/index.html" }
+    { "source": "/app/:path*", "destination": "/app/index.html" }
   ],
   "headers": [
     {
