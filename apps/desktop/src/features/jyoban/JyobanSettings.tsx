@@ -8,7 +8,7 @@ import {
   type JyobanSlot, type SlotFieldError, type GeofenceMode, type ParsedLocation,
 } from '@mamorai/input-core'
 import {
-  listSites, listSlots, saveSlot, issueReportToken, setSharedDevice, publicOrigin,
+  listSites, addSite, listSlots, saveSlot, issueReportToken, setSharedDevice, publicOrigin,
   getSiteGeofence, setSiteGeofence, getSiteIpLock, setSiteIpLock,
   JyobanValidationError, type JyobanSite, type SiteGeofenceSettings, type SiteIpLock,
 } from './jyobanApi.js'
@@ -120,6 +120,49 @@ function SlotAssignees({ slotId, onMsg }: { slotId: string; onMsg: (m: string) =
         )
       )}
     </div>
+  )
+}
+
+/** 現場の追加（本社・本部）。現場と、現場PCのログイン（会社コード＋現場コード＋PIN）を同時に作る。 */
+function AddSiteCard({ onAdded, onMsg }: { onAdded: (siteId: string) => void; onMsg: (m: string) => void }): JSX.Element {
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState('')
+  const [code, setCode] = useState('')
+  const [dept, setDept] = useState('')
+  const [pin, setPin] = useState('')
+  const [err, setErr] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState<{ name: string; code: string; pin: string } | null>(null)
+  const submit = (): void => {
+    setBusy(true); setErr(null)
+    addSite({ name, code, dept, pin })
+      .then((id) => { setDone({ name: name.trim(), code: code.trim().toUpperCase(), pin }); setName(''); setCode(''); setDept(''); setPin(''); setOpen(false); onMsg('現場を追加しました'); onAdded(id) })
+      .catch((e: Error) => setErr(e.message))
+      .finally(() => setBusy(false))
+  }
+  return (
+    <section className="card" aria-label="現場の追加">
+      <div className="card-h"><h2>現場の追加</h2>{!open && <button type="button" className="btn btn-secondary" onClick={() => { setOpen(true); setDone(null) }}>＋ 現場を追加</button>}</div>
+      {done !== null && (
+        <div className="card-b">
+          <p className="dc-note"><b>{done.name}</b> を追加しました。現場管理PCは、会社コード・現場コード <b>{done.code}</b>・PIN <b>{done.pin}</b> でログインします。PINは、現場の責任者にだけ伝えてください（この画面を離れると、もう表示されません）。このあと、勤務枠とQRを設定してください。</p>
+          <button type="button" className="btn" onClick={() => setDone(null)}>閉じる</button>
+        </div>
+      )}
+      {open && (
+        <div className="card-b pc-site-add">
+          <label className="fl">現場名<input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="例：新宿 第3現場" /></label>
+          <label className="fl">現場コード（英数字・ハイフン、2〜20文字）<input className="input" value={code} maxLength={20} onChange={(e) => setCode(e.target.value)} placeholder="例：N-03" autoCapitalize="characters" /></label>
+          <label className="fl">所属（任意）<input className="input" value={dept} maxLength={40} onChange={(e) => setDept(e.target.value)} placeholder="例：東京支店" /></label>
+          <label className="fl">現場PIN（4〜8桁の数字。現場管理PCのログイン用）<input className="input" inputMode="numeric" value={pin} maxLength={8} onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ''))} autoComplete="off" /></label>
+          {err !== null && <p className="field-err" role="alert">{err}</p>}
+          <span className="row-actions">
+            <button type="button" className="btn btn-primary" disabled={busy || name.trim() === '' || code.trim() === '' || pin.length < 4} onClick={submit}>{busy ? '追加中…' : '追加する'}</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => { setOpen(false); setErr(null) }}>やめる</button>
+          </span>
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -561,6 +604,7 @@ export function JyobanSettings(): JSX.Element {
         <span className="muted">現場 {sites.length} ／ 勤務枠ごとに起床・出発・上番・下番連絡の要否と締切、未報告時の自動通知を設定します（本社のみ）</span>
       </header>
       {loadError && <div className="card"><div className="card-b jy-errors" role="alert">{loadError}</div></div>}
+      <AddSiteCard onMsg={setToast} onAdded={(id) => { void reloadSites().then(() => setSiteId(id)) }} />
       <NotifyCard onMsg={setToast} />
 
       <div className="jy-layout">

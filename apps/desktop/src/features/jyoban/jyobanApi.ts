@@ -179,6 +179,22 @@ export async function issueReportToken(siteId: string): Promise<string> {
   return site.reportToken
 }
 
+/** 現場を追加する（本社・本部）。現場PCのログイン（会社コード＋現場コード＋PIN）も同時に作る。現場コードは大文字にそろう。 */
+export async function addSite(input: { name: string; code: string; dept: string; pin: string }): Promise<string> {
+  if (DB()) {
+    const { data, error } = await getSupabase()!.rpc('company_add_site', { p_name: input.name, p_code: input.code, p_dept: input.dept, p_pin: input.pin })
+    fail(error)
+    return String(data)
+  }
+  const s = readLocal()
+  const code = input.code.trim().toUpperCase()
+  if (s.sites.some((x) => x.code.toUpperCase() === code)) throw new Error(`その現場コード（${code}）は、すでに使われています`)
+  const id = `demo-${globalThis.crypto.randomUUID()}`
+  s.sites.push({ id, name: input.name.trim(), code, dept: input.dept.trim(), isActive: true, reportToken: null, tokenIssuedAt: null, sharedDevice: false, slotCount: 0 })
+  writeLocal(s)
+  return id
+}
+
 export async function setSharedDevice(siteId: string, enabled: boolean): Promise<void> {
   if (DB()) {
     const { error } = await getSupabase()!.rpc('company_set_shared_device', { p_site_id: siteId, p_enabled: enabled })
