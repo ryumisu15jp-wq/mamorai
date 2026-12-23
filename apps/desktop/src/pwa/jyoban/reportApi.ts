@@ -73,6 +73,22 @@ export function rememberSite(token: string, name: string, usedAt: string = local
   rememberToken(token)
 }
 
+/**
+ * QRを再発行すると、同じ現場でも新しいトークンになり、覚えている古いQRが「同じ現場名」で残ってしまう。
+ * 現場名が同じで別のトークンを順に確かめ、「QRコードが無効」と返ったものだけを一覧から外す（通信できない・有効なものは残す）。
+ * 同名の別の現場（別の会社など）は、有効なので残る。外したものがあれば true。
+ */
+export async function pruneStaleSites(keepToken: string, name: string): Promise<boolean> {
+  const others = recentSites().filter((x) => x.token !== keepToken && x.name === name)
+  let removed = false
+  for (const o of others) {
+    try { await fetchContext(o.token) } catch (e) {
+      if (!(e instanceof NetworkError) && e instanceof Error && e.message.startsWith('QRコードが無効')) { forgetSite(o.token); removed = true }
+    }
+  }
+  return removed
+}
+
 /** 使えなくなった現場（QR再発行など）を一覧から外す。 */
 export function forgetSite(token: string): void {
   setJson(K_RECENT, recentSites().filter((s) => s.token !== token))

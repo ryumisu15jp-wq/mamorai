@@ -117,6 +117,18 @@ describe('最近使った現場（掛け持ち）', () => {
     rememberSite('TokA123456', '新名', '2026-10-30T07:00')
     expect(recentSites()).toEqual([{ token: 'TokA123456', name: '新名', usedAt: '2026-10-30T07:00' }])
   })
+  it('QRを再発行した現場は、古いQR（同じ現場名）が一覧に残らない／同名でも有効な別の現場は残る', async () => {
+    const { rememberSite, pruneStaleSites, recentSites } = await import('./reportApi.js')
+    // demo-site は有効。'OldQr123456' は存在しない（再発行で無効になった古いQR）
+    rememberSite('OldQr123456', 'ららぽーと立川立飛', '2026-10-28T07:00')
+    rememberSite('demo-site', 'ららぽーと立川立飛', '2026-10-30T07:00')
+    expect(await pruneStaleSites('demo-site', 'ららぽーと立川立飛')).toBe(true)
+    expect(recentSites().map((s) => s.token)).toEqual(['demo-site'])
+    // 名前が違えば確かめない／有効なものは外さない
+    rememberSite('OtherQr12345', '別の現場', '2026-10-31T07:00')
+    expect(await pruneStaleSites('demo-site', 'ららぽーと立川立飛')).toBe(false)
+    expect(recentSites().map((s) => s.token).sort()).toEqual(['OtherQr12345', 'demo-site'])
+  })
   it('使えなくなったQRは一覧から外す', async () => {
     const { rememberSite, forgetSite, recentSites } = await import('./reportApi.js')
     rememberSite('TokA123456', 'A現場', '2026-10-29T07:00')

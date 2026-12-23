@@ -159,4 +159,15 @@ do $$ declare a record; b record; c record; begin
     a.status = 'inside' and b.status = 'outside' and not b.allowed and c.status = 'no_fix' and c.allowed, a.status||' '||b.status||' '||c.status);
 end $$;
 
-select n||'. '||case when ok then 'PASS' else 'FAIL' end||'  '||name||case when ok then '' else '  ['||left(coalesce(detail,''),160)||']' end from t_r order by n;
+-- 20 上下番ボードの報告に位置が入る（地図を開くため）。位置確認の対象外の報告は入らない
+do $$ declare j jsonb; r jsonb; w jsonb; d date; begin
+  select work_date into d from jyoban_reports where type = 'offduty' and staff_no = '90001';
+  j := jyoban_board_json('a0000000-0000-0000-0000-00000000000a', null, d);
+  select x into r from jsonb_array_elements(j->'sites') s, jsonb_array_elements(s->'slots') sl, jsonb_array_elements(sl->'reports') x where x->>'type' = 'offduty' and x->>'staff_no' = '90001';
+  select x into w from jsonb_array_elements(j->'sites') s, jsonb_array_elements(s->'slots') sl, jsonb_array_elements(sl->'reports') x where x->>'type' = 'wakeup' and x->>'staff_no' = '90001';
+  insert into t_r values (20,'ボードの報告に位置・誤差が入る（対象外の報告は入らない）',
+    (r->>'geo_lat')::float8 = 35.6844 and (r->>'geo_lng')::float8 = 139.7692 and (r->>'geo_accuracy_m')::float8 = 20 and r->>'geo_status' = 'outside'
+    and w->>'geo_lat' is null, left(r::text, 600));
+end $$;
+
+select n||'. '||case when ok then 'PASS' else 'FAIL' end||'  '||name||case when ok then '' else '  ['||left(coalesce(detail,''),700)||']' end from t_r order by n;

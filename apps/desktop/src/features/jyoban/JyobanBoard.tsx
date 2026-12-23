@@ -112,9 +112,17 @@ export function JyobanBoard({ realm, siteId, title = '本日の現場一覧' }: 
   )
 }
 
+/** 位置確認の結果。範囲内以外は警告のラベル。位置が残っている報告は「地図」で開ける（外部の地図アプリ。位置は報告の瞬間のものだけ）。 */
 function GeoChip({ r }: { r?: BoardReport }): JSX.Element | null {
-  if (r?.geoStatus == null || r.geoStatus === 'inside') return null
-  return <span className="jb-chip jb-chip-warn" title={r.geoDistanceM != null ? `現場の中心から約${r.geoDistanceM}m` : undefined}>{GEO_STATUS_LABEL[r.geoStatus]}</span>
+  if (r?.geoStatus == null) return null
+  const hasPos = r.geoLat != null && r.geoLng != null
+  const map = hasPos ? (
+    <a className="jb-geo-map" href={`https://www.google.com/maps?q=${r.geoLat},${r.geoLng}`} target="_blank" rel="noopener noreferrer"
+      title={r.geoAccuracyM != null ? `誤差 約${Math.round(r.geoAccuracyM)}m` : undefined}>地図</a>
+  ) : null
+  const title = r.geoDistanceM != null ? `現場の中心から約${r.geoDistanceM}m` : undefined
+  if (r.geoStatus === 'inside') return <>{<span className="jb-chip jb-chip-ok" title={title}>範囲内</span>}{map}</>
+  return <><span className="jb-chip jb-chip-warn" title={title}>{GEO_STATUS_LABEL[r.geoStatus]}</span>{map}</>
 }
 
 function RowView({ r, realm, date, open, onToggle, onDone }: {
