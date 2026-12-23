@@ -29,6 +29,7 @@ interface ReportJson {
   other_kind: BoardReport['otherKind'] | null; eta: string | null; note: string | null; received_at: string
   voided: boolean; void_reason: string | null; voided_by: string | null; entered_by: string | null; entry_reason: string | null
   geo_status: GeoStatus | null; geo_distance_m: number | null
+  geo_lat?: number | null; geo_lng?: number | null; geo_accuracy_m?: number | null
 }
 interface SlotJson {
   id: string; site_id: string; name: string; work_start: string; work_end: string
@@ -59,7 +60,7 @@ export function boardFromJson(j: BoardJson): BoardData {
           id: r.id, slotId: x.id, workDate: j.date, type: r.type, staffNo: r.staff_no, staffName: r.staff_name, phone: r.phone,
           otherKind: r.other_kind ?? undefined, eta: r.eta ?? undefined, note: r.note ?? undefined, receivedAt: r.received_at,
           voided: r.voided, voidReason: r.void_reason, voidedBy: r.voided_by, enteredBy: r.entered_by, entryReason: r.entry_reason,
-          geoStatus: r.geo_status, geoDistanceM: r.geo_distance_m,
+          geoStatus: r.geo_status, geoDistanceM: r.geo_distance_m, geoLat: r.geo_lat ?? null, geoLng: r.geo_lng ?? null, geoAccuracyM: r.geo_accuracy_m ?? null,
         })),
       })),
     })),

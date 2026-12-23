@@ -21,6 +21,10 @@ export interface BoardReport extends JyobanReport {
   entryReason?: string | null
   geoStatus?: GeoStatus | null
   geoDistanceM?: number | null
+  /** 報告したときの位置（位置確認の対象の上番・下番だけ）。管理コンソールで地図を開くのに使う */
+  geoLat?: number | null
+  geoLng?: number | null
+  geoAccuracyM?: number | null
 }
 
 export interface CrewRosterMember { staffNo: string; name: string; phone?: string | null }

@@ -12,6 +12,7 @@
 -- ログイン情報（実在の人・会社とは無関係の架空の値）
 --   会社コード: DEMO-0001
 --   現場PC:     現場コード DEMO-01 / 現場PIN 2468
+--   位置確認:   デモ現場A=記録だけ（東京駅付近・半径300m）／デモ現場B=使わない
 --   勤務員:     社員番号 80001（デモ 太郎）PIN 1234 ／ 80002（デモ 花子）PIN 5678 ／ 80003（デモ 次郎）PIN 1357
 -- 本番の実データ・実在の氏名/生年月日/PIN は入れないこと。デモを消すときは末尾のコメントの SQL。
 -- ------------------------------------------------------------------
@@ -35,6 +36,11 @@ begin
     insert into public.sites(name, code, company_id, report_token, shared_device_enabled)
     values ('デモ現場B', 'DEMO-02', v_c, translate(encode(extensions.gen_random_bytes(18), 'base64'), '+/=', 'abc'), false) returning id into v_b;
   end if;
+
+  -- 位置確認（デモ現場A: 記録だけ・半径300m・東京駅付近の公共の地点）。デモ現場Bは「使わない」のまま
+  update public.sites set geo_mode = 'record', geo_lat = 35.6812, geo_lng = 139.7671, geo_radius_m = 300,
+         geo_label = 'デモ用の地点（東京駅付近）', geo_updated_at = now()
+   where id = v_a and geo_lat is null;
 
   -- 現場PCのログイン（会社コード＋現場コード＋PIN）
   if not exists (select 1 from public.app_site_credentials where company_code = 'DEMO-0001' and site_code = 'DEMO-01') then
