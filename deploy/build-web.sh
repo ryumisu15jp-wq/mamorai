@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # MAMOR-AI Web配信物を out/ に組み立てる。
-#   /            → サービスページ (web/index.html)
-#   /lp          → LP (web/lp.html)
+#   /            → /app へ転送（サービス説明ページ・LP は置かない）
 #   /co /s /tradmin → 管理コンソールSPA を /console/ 配下に配置（ログイン導線）
 #   /app         → 勤務員PWA（スタッフ向けモバイルアプリ, インストール可能）
 set -euo pipefail
@@ -19,10 +18,7 @@ pnpm --filter @mamorai/desktop build:pwa >/dev/null
 
 echo "▶ assemble out/"
 rm -rf "$OUT"
-mkdir -p "$OUT/console" "$OUT/app" "$OUT/lp"
-# マーケティング(静的)
-cp "$ROOT/web/index.html" "$OUT/index.html"
-cp "$ROOT/web/lp.html"    "$OUT/lp/index.html"   # cleanUrls: /lp で解決
+mkdir -p "$OUT/console" "$OUT/app"
 # ブランド素材（ファビコン/アプリアイコン/OG/ロゴ/manifest）をサイトルートへ
 cp "$ROOT/web/favicon.ico" "$ROOT/web/favicon-16.png" "$ROOT/web/favicon-32.png" \
    "$ROOT/web/apple-touch-icon.png" "$ROOT/web/icon-192.png" "$ROOT/web/icon-512.png" \
@@ -44,7 +40,6 @@ done
 cp "$ROOT/deploy/vercel.json" "$OUT/vercel.json"
 
 echo "✓ out/ を生成しました（このディレクトリをホスティングに配信）"
-echo "   /              = サービスページ"
-echo "   /lp            = LP"
+echo "   /              = /app へ転送"
 echo "   /co /s /tradmin = 管理コンソール(SPA, /console/)"
 echo "   /app           = 勤務員PWA"

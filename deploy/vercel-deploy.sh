@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # MAMOR-AI を Vercel 本番へ配信。VERCEL_TOKEN を環境変数で渡す。
 #   例: VERCEL_TOKEN=xxxx bash deploy/vercel-deploy.sh
-# out/ は build-web.sh で組み立て済み（/=サービス, /lp=LP, /app=SPA, vercel.json=rewrite）。
+# out/ は build-web.sh で組み立て済み（/ は /app へ転送, /app=PWA, /co /s /tradmin=コンソール, vercel.json=rewrite）。
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCOPE="ryumisu15jp-7155s-projects"
