@@ -2,7 +2,7 @@
 import { DcIcon, type DcIconName } from '../icons.js'
 import { APP_VERSION } from '../../version.js'
 
-export type Page = 'home' | 'cal' | 'req' | 'share' | 'settings' | 'hope' | 'training' | 'point'
+export type Page = 'home' | 'cal' | 'req' | 'share' | 'settings' | 'hope' | 'training' | 'point' | 'learn'
 
 export function AppHeader({ title, onMenu, bell, onBell, home }: { title: string; onMenu: () => void; bell?: number | null; onBell?: () => void; home?: boolean }): JSX.Element {
   return (
