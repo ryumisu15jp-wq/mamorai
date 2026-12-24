@@ -150,3 +150,5 @@ input,select{font:inherit}
 .edu-q legend{font-weight:700;margin-bottom:6px}
 .edu-opt{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .edu-opt.is-on{border-color:#3B6DF6;background:#EEF3FF}
+.edu-embed{display:grid;gap:10px}
+.edu-frame{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}

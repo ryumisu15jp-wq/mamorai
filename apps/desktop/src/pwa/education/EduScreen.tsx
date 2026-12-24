@@ -1,5 +1,6 @@
 // [勤務員アプリ] 社内教育（動画研修＋理解度テスト）。コース → 単元 → 動画を見る → テスト。合格で単元が完了。
 import { useEffect, useRef, useState } from 'react'
+import { videoSourceOf } from './videoSource.js'
 import { loadCourses, loadLesson, reportProgress, submitTest, type CourseRow, type LessonDetail, type SubmitResult } from './eduApi.js'
 
 function Lesson({ id, onBack }: { id: string; onBack: () => void }): JSX.Element {
@@ -9,6 +10,7 @@ function Lesson({ id, onBack }: { id: string; onBack: () => void }): JSX.Element
   const [res, setRes] = useState<SubmitResult | null>(null)
   const [busy, setBusy] = useState(false)
   const lastSent = useRef(0)
+  const [playErr, setPlayErr] = useState(false)
 
   const load = (): void => { loadLesson(id).then((v) => { setL(v); setAns(v.questions.map(() => -1)) }).catch((e: Error) => setErr(e.message)) }
   useEffect(load, [id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -37,9 +39,25 @@ function Lesson({ id, onBack }: { id: string; onBack: () => void }): JSX.Element
       <button type="button" className="pwa-btn pwa-btn-sm" onClick={onBack}>← コース一覧</button>
       <h1 className="pwa-title">{l.title}</h1>
       {l.passed && <p className="edu-done" role="status">この単元は完了しました</p>}
-      {l.videoUrl !== null && (
-        <video className="edu-video" src={l.videoUrl} controls playsInline preload="metadata" onTimeUpdate={onTime} onEnded={onEnded}>動画を再生できません</video>
-      )}
+      {l.videoUrl !== null && (() => {
+        const src = videoSourceOf(l.videoUrl)
+        if (src.kind === 'direct' && !playErr) {
+          return <video className="edu-video" src={src.url} controls playsInline preload="metadata" onTimeUpdate={onTime} onEnded={onEnded} onError={() => setPlayErr(true)}>動画を再生できません</video>
+        }
+        return (
+          <div className="edu-embed">
+            {src.kind === 'embed' && (
+              <iframe className="edu-frame" src={src.url} title={l.title} allow="fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+            )}
+            {src.kind !== 'embed' && <p className="pwa-err" role="alert">{playErr ? 'この端末では動画を再生できませんでした。' : 'この動画は、アプリの中では再生できません。'}</p>}
+            <a className="pwa-btn pwa-btn-sm" href={src.url} target="_blank" rel="noopener noreferrer">新しいタブで動画を開く</a>
+            {!l.videoDone && (
+              <button type="button" className="pwa-btn" onClick={onEnded}>最後まで見ました</button>
+            )}
+            <p className="pwa-note">この動画は、再生の進み具合を自動では記録できません。最後まで見たら「最後まで見ました」を押すと、テストを受けられます。</p>
+          </div>
+        )
+      })()}
       <p className="pwa-note">動画 約{l.minutes}分　進み {l.percent}%{l.videoDone ? '（視聴済み）' : ''}</p>
 
       {l.questions.length > 0 && (

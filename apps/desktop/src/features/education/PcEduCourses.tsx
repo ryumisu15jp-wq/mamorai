@@ -77,7 +77,7 @@ export function PcEduCourses(): JSX.Element {
                 <fieldset key={li} className="edu-lesson">
                   <legend>単元 {li + 1}</legend>
                   <label>単元名<input type="text" value={l.title} maxLength={80} disabled={!canEdit} onChange={(e) => editLesson(li, (x) => ({ ...x, title: e.target.value }))} /></label>
-                  <label>動画のURL（https://…。空なら動画なし）<input type="url" value={l.videoUrl} disabled={!canEdit} onChange={(e) => editLesson(li, (x) => ({ ...x, videoUrl: e.target.value }))} placeholder="https://" /></label>
+                  <label>動画のURL（https://…。YouTube・Vimeo・Googleドライブの共有リンク、または mp4 などの動画ファイルのURL。空なら動画なし）<input type="url" value={l.videoUrl} disabled={!canEdit} onChange={(e) => editLesson(li, (x) => ({ ...x, videoUrl: e.target.value }))} placeholder="https://" /></label>
                   <div className="edu-row2">
                     <label>動画の長さ（分）<input type="number" min={1} max={600} value={l.minutes} disabled={!canEdit} onChange={(e) => editLesson(li, (x) => ({ ...x, minutes: Number(e.target.value) }))} /></label>
                     <label>合格点（%）<input type="number" min={1} max={100} value={l.passScore} disabled={!canEdit} onChange={(e) => editLesson(li, (x) => ({ ...x, passScore: Number(e.target.value) }))} /></label>
