@@ -1,7 +1,8 @@
 // [勤務員アプリ] 社内教育（動画研修＋理解度テスト）。コース → 単元 → 動画を見る → テスト。合格で単元が完了。
 import { useEffect, useRef, useState } from 'react'
 import { videoSourceOf } from './videoSource.js'
-import { loadCourses, loadLesson, reportProgress, submitTest, type CourseRow, type LessonDetail, type SubmitResult } from './eduApi.js'
+import { newTracker, onTime as trackTime, resetLast, seekBack, takePending, type TrackerState } from './viewTracker.js'
+import { loadCourses, loadLesson, reportBeat, submitTest, type CourseRow, type LessonDetail, type SubmitResult } from './eduApi.js'
 
 function Lesson({ id, onBack }: { id: string; onBack: () => void }): JSX.Element {
   const [l, setL] = useState<LessonDetail | null>(null)
@@ -11,6 +12,8 @@ function Lesson({ id, onBack }: { id: string; onBack: () => void }): JSX.Element
   const [busy, setBusy] = useState(false)
   const lastSent = useRef(0)
   const [playErr, setPlayErr] = useState(false)
+  const [watched, setWatched] = useState<number | null>(null)
+  const [required, setRequired] = useState<number | null>(null)
 
   const load = (): void => { loadLesson(id).then((v) => { setL(v); setAns(v.questions.map(() => -1)) }).catch((e: Error) => setErr(e.message)) }
   useEffect(load, [id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -18,16 +21,37 @@ function Lesson({ id, onBack }: { id: string; onBack: () => void }): JSX.Element
   if (err !== null) return <div className="pwa-page"><button type="button" className="pwa-btn pwa-btn-sm" onClick={onBack}>戻る</button><p className="pwa-err" role="alert">{err}</p></div>
   if (l === null) return <div className="pwa-page"><p className="pwa-note">読み込み中…</p></div>
 
-  const onTime = (e: React.SyntheticEvent<HTMLVideoElement>): void => {
-    const v = e.currentTarget
-    if (!(v.duration > 0)) return
-    const p = Math.floor((v.currentTime / v.duration) * 100)
-    if (p >= lastSent.current + 10 || (p >= 90 && !l.videoDone)) {
-      lastSent.current = p
-      reportProgress(l.id, p).then((r) => { if (r.videoDone && !l.videoDone) load() }).catch(() => undefined)
-    }
+  // ── 視聴の記録: 飛ばせない・倍速にできない・見た秒数はサーバーが実時間で数える ──
+  const tracker = useRef<TrackerState>(newTracker())
+  const video = useRef<HTMLVideoElement | null>(null)
+  const sending = useRef(false)
+  const flush = (ended: boolean): void => {
+    const v = video.current
+    const { delta, next } = takePending(tracker.current)
+    if (delta === 0 && !ended) return
+    if (sending.current) return
+    sending.current = true; tracker.current = next
+    reportBeat(l.id, delta, ended, v !== null && Number.isFinite(v.duration) ? v.duration : null)
+      .then((r) => { setWatched(r.watchedSec); setRequired(r.requiredSec); if (r.videoDone && !l.videoDone) load() })
+      .catch(() => { tracker.current = { ...tracker.current, pending: tracker.current.pending + delta } })   // 送れなかった分は、次に回す
+      .finally(() => { sending.current = false })
   }
-  const onEnded = (): void => { reportProgress(l.id, 100, true).then(load).catch(() => undefined) }
+  useEffect(() => {
+    const id = window.setInterval(() => { if (video.current !== null && !video.current.paused) flush(false) }, 10_000)
+    const hide = (): void => { if (document.hidden) { video.current?.pause(); flush(false) } }   // 画面を離れたら、止めて、そこまでを記録
+    document.addEventListener('visibilitychange', hide)
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', hide); flush(false) }
+  }, [l.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const onPlaying = (): void => { tracker.current = resetLast(tracker.current, video.current?.currentTime ?? 0) }
+  const onTimeUpdate = (e: React.SyntheticEvent<HTMLVideoElement>): void => { const v = e.currentTarget; tracker.current = trackTime(tracker.current, v.currentTime, v.playbackRate) }
+  const onSeeking = (e: React.SyntheticEvent<HTMLVideoElement>): void => {
+    const v = e.currentTarget
+    const back = seekBack(tracker.current, v.currentTime)
+    if (back !== null) v.currentTime = back          // 見ていない先へは飛べない
+    tracker.current = resetLast(tracker.current, v.currentTime)
+  }
+  const onRate = (e: React.SyntheticEvent<HTMLVideoElement>): void => { if (e.currentTarget.playbackRate !== 1) e.currentTarget.playbackRate = 1 }
+  const onEnded = (): void => flush(true)
   const submit = (): void => {
     setBusy(true); setErr(null)
     submitTest(l.id, ans).then((r) => { setRes(r); load() }).catch((e: Error) => setErr(e.message)).finally(() => setBusy(false))
@@ -42,23 +66,22 @@ function Lesson({ id, onBack }: { id: string; onBack: () => void }): JSX.Element
       {l.videoUrl !== null && (() => {
         const src = videoSourceOf(l.videoUrl)
         if (src.kind === 'direct' && !playErr) {
-          return <video className="edu-video" src={src.url} controls playsInline preload="metadata" onTimeUpdate={onTime} onEnded={onEnded} onError={() => setPlayErr(true)}>動画を再生できません</video>
+          return (
+            <>
+              <video ref={video} className="edu-video" src={src.url} controls controlsList="nodownload noplaybackrate" disablePictureInPicture playsInline preload="metadata"
+                onPlaying={onPlaying} onTimeUpdate={onTimeUpdate} onSeeking={onSeeking} onRateChange={onRate} onEnded={onEnded} onError={() => setPlayErr(true)}>動画を再生できません</video>
+              {!l.videoDone && <p className="pwa-note">この動画は、最後まで見ると視聴完了になります。先へ飛ばすことや、倍速にすることはできません。画面を離れると止まります。</p>}
+            </>
+          )
         }
         return (
           <div className="edu-embed">
-            {src.kind === 'embed' && (
-              <iframe className="edu-frame" src={src.url} title={l.title} allow="fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
-            )}
-            {src.kind !== 'embed' && <p className="pwa-err" role="alert">{playErr ? 'この端末では動画を再生できませんでした。' : 'この動画は、アプリの中では再生できません。'}</p>}
-            <a className="pwa-btn pwa-btn-sm" href={src.url} target="_blank" rel="noopener noreferrer">新しいタブで動画を開く</a>
-            {!l.videoDone && (
-              <button type="button" className="pwa-btn" onClick={onEnded}>最後まで見ました</button>
-            )}
-            <p className="pwa-note">この動画は、再生の進み具合を自動では記録できません。最後まで見たら「最後まで見ました」を押すと、テストを受けられます。</p>
+            <p className="pwa-err" role="alert">{playErr ? 'この端末では動画を再生できませんでした。' : 'この動画は、視聴の完了を記録できない形式です。'}会社に連絡してください。</p>
+            <a className="pwa-btn pwa-btn-sm" href={src.url} target="_blank" rel="noopener noreferrer">新しいタブで動画を開く（視聴完了にはなりません）</a>
           </div>
         )
       })()}
-      <p className="pwa-note">動画 約{l.minutes}分　進み {l.percent}%{l.videoDone ? '（視聴済み）' : ''}</p>
+      <p className="pwa-note">動画 約{l.minutes}分　{l.videoDone ? '視聴済み' : `視聴 ${Math.min(100, Math.round(((watched ?? l.watchedSec) * 100) / Math.max(1, required ?? l.durationSec ?? l.minutes * 60)))}%`}</p>
 
       {l.questions.length > 0 && (
         <section className="pwa-card" aria-label="理解度テスト">
