@@ -60,6 +60,7 @@ export type Capability =
   | 'jyoban_settings'    // 上番報告の設定（勤務枠・締切・QR発行）— 管理者・支店
   | 'jyoban_board'       // 上番報告 本日の現場一覧（報告の確認・未報告の対応）
   | 'role_management'    // 権限ロール設定（ロールごとの権限の表）— 管理者のみ
+  | 'edu_content'        // 社内教育（動画研修＋理解度テスト）のコース作成・受講記録（権限ロール設定 edu_manage / edu_records）
   | 'point_grant'        // ポイントの付与・履歴・予算（本社・管制・管理者。範囲と編集可否は権限ロール設定 points_grant / points_budget）
   | 'member_management'  // PCにログインできる社員の追加・ロール割当 — 管理者・本社PC
   | 'company_management' // 会社管理（運営）
@@ -77,16 +78,16 @@ const SITE: Capability[] = [
   'leave_site_approval', 'training_site_approval',
 ]
 /** 本社PC: 上下番の受付と未報告の対応・お知らせ。社員（PCログイン）の追加ができる。設定は変えない */
-const HQ: Capability[] = ['jyoban_board', 'correction_approval', 'staff_profile', 'notify', 'member_management', 'point_grant']
+const HQ: Capability[] = ['jyoban_board', 'correction_approval', 'staff_profile', 'notify', 'member_management', 'point_grant', 'edu_content']
 /** 支店・権限者: 担当現場の上番確認・承認・設定（日報入力やシフト作成は現場が実施） */
 const MANAGER: Capability[] = [
   'jyoban_board', 'correction_approval', 'staff_profile', 'leave_approval', 'training_manage', 'education', 'edu_docs', 'constraint', 'template', 'notify',
   'jyoban_settings', 'point_grant',
 ]
 /** 管理者: 支店・権限者の機能＋アカウントと権限の管理 */
-const ADMIN: Capability[] = [...MANAGER, 'role_management', 'member_management']
+const ADMIN: Capability[] = [...MANAGER, 'role_management', 'member_management', 'edu_content']
 /** 教育センター: 新任・現任教育の日程・申込の受付・受講記録・教育指導簿 */
-const EDUCATION: Capability[] = ['training_manage', 'education', 'edu_docs', 'notify']
+const EDUCATION: Capability[] = ['training_manage', 'education', 'edu_docs', 'notify', 'edu_content']
 /** 運営(TRYANGROW): 運営ダッシュボード・会社管理・契約・セキュリティチェック・お知らせ配信のみ（現場業務は持たない） */
 const PLATFORM: Capability[] = [
   'ops_dashboard', 'company_management', 'contract_status', 'security_check', 'platform_notice', 'platform_admin',
@@ -134,7 +135,7 @@ export type OperationMode = 'jyoban_only' | 'full'
 
 /** 上下番だけの運用で使う機能（一覧・設定・勤務員登録とPIN・運営の管理画面）。それ以外は画面から外す（データと仕組みは残す）。 */
 export const JYOBAN_ONLY_CAPABILITIES: readonly Capability[] = [
-  'jyoban_board', 'correction_approval', 'jyoban_settings', 'staff_register', 'staff_profile', 'role_management', 'member_management', 'point_grant', ...PLATFORM,
+  'jyoban_board', 'correction_approval', 'jyoban_settings', 'staff_register', 'staff_profile', 'role_management', 'member_management', 'point_grant', 'edu_content', ...PLATFORM,
 ]
 
 /** 環境変数などの値から運用モードを決める。明示的に 'full' のときだけ全機能（既定は上下番だけ）。 */
@@ -159,6 +160,7 @@ const PERMISSION_DRIVEN: ReadonlyArray<{ feature: string; caps: Capability[] }> 
   { feature: 'staff_info', caps: ['staff_profile'] },
   { feature: 'site_settings', caps: ['jyoban_settings'] },
   { feature: 'points_grant', caps: ['point_grant'] },
+  { feature: 'edu_manage', caps: ['edu_content'] },
   { feature: 'roles', caps: ['role_management'] },
 ]
 

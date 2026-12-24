@@ -48,7 +48,7 @@ grant insert, select on t_r to anon, authenticated;
 -- 1 初期値は PcRoles の表どおり（13機能×7ロール）
 do $$ declare exp text[] := array[
  'duty_punch:MSSNNNN','board:NSSVEEN','shift:MVSEEVN','requests:MNSEVEN','directive:NNSNEVN','site_settings:NNSEVEN','staff_info:MNVEVVV',
- 'points_grant:NNNEEEN','points_budget:NNNEVEN','edu_take:MNMMMMM','edu_manage:NNNVNVE','edu_records:MNSVNVE','roles:NNNVNEN'];
+ 'points_grant:NNNEEEN','points_budget:NNNEVEN','edu_take:MNMMMMM','edu_manage:NNNVNEE','edu_records:MNSVNVE','roles:NNNVNEN'];
  e text; f text; s text; got text; bad text := ''; n int := 0;
 begin
   foreach e in array exp loop

@@ -71,7 +71,7 @@ describe('[Auth] 2026-11 ロール（現場PC・本社PC・支店・管理者・
     for (const x of ['jyoban_board', 'jyoban_settings', 'leave_approval', 'constraint', 'role_management', 'daily_report'] as const) expect(c).not.toContain(x)
   })
   it('本社PCは一覧・お知らせ・社員（PCログイン）の追加だけ', () => {
-    expect(capabilitiesForRole('hq_operator')).toEqual(['jyoban_board', 'correction_approval', 'staff_profile', 'notify', 'member_management', 'point_grant'])
+    expect(capabilitiesForRole('hq_operator')).toEqual(['jyoban_board', 'correction_approval', 'staff_profile', 'notify', 'member_management', 'point_grant', 'edu_content'])
   })
   it('社員の追加（member_management）は、管理者と本社PCだけ', () => {
     const who = (['site_operator', 'hq_operator', 'company_manager', 'company_admin', 'education_center', 'platform_admin'] as const).filter((r) => canAccess(r, 'member_management'))
@@ -107,10 +107,10 @@ describe('運用モード（上下番だけ）', () => {
   })
   it('上下番だけの運用では、日報・シフト・有給・教育などが外れる', () => {
     expect(capabilitiesFor('site_operator', 'jyoban_only').sort()).toEqual(['correction_approval', 'jyoban_board', 'staff_register'])
-    expect(capabilitiesFor('hq_operator', 'jyoban_only').sort()).toEqual(['correction_approval', 'jyoban_board', 'member_management', 'point_grant', 'staff_profile'])
+    expect(capabilitiesFor('hq_operator', 'jyoban_only').sort()).toEqual(['correction_approval', 'edu_content', 'jyoban_board', 'member_management', 'point_grant', 'staff_profile'])
     expect(capabilitiesFor('company_manager', 'jyoban_only').sort()).toEqual(['correction_approval', 'jyoban_board', 'jyoban_settings', 'point_grant', 'staff_profile'])
-    expect(capabilitiesFor('company_admin', 'jyoban_only').sort()).toEqual(['correction_approval', 'jyoban_board', 'jyoban_settings', 'member_management', 'point_grant', 'role_management', 'staff_profile'])
-    expect(capabilitiesFor('education_center', 'jyoban_only')).toEqual([])
+    expect(capabilitiesFor('company_admin', 'jyoban_only').sort()).toEqual(['correction_approval', 'edu_content', 'jyoban_board', 'jyoban_settings', 'member_management', 'point_grant', 'role_management', 'staff_profile'])
+    expect(capabilitiesFor('education_center', 'jyoban_only')).toEqual(['edu_content'])
     expect(capabilitiesFor('platform_admin', 'jyoban_only')).toEqual(capabilitiesForRole('platform_admin'))
   })
   it('full なら従来どおり', () => {
