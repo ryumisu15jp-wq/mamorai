@@ -189,3 +189,10 @@
 .edu-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .edu-q { border-top: 1px dashed var(--mm-line); padding-top: 10px; display: grid; gap: 6px; }
 .edu-choice { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; }
+
+/* シフト管理表 */
+.sc-chip.is-on { outline: 2px solid #3b6df6; outline-offset: 1px; }
+.sc-chip { cursor: pointer; }
+.sm-hope { color: #9aa3b2; font-size: 11px; }
+.sm-cell { user-select: none; cursor: pointer; }
+.sm-d small { font-weight: 400; }

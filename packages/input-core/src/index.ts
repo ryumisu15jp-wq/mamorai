@@ -13,6 +13,7 @@ export * from './report/exportTable.js'
 export * from './risk/view.js'
 // Sprint3: シフト / 配置表 / 拡張制約 / AI最適化
 export * from './shift/shiftTimes.js'
+export * from './shift/shiftTable.js'
 export * from './shift/model.js'
 export * from './shift/assignment.js'
 export * from './shift/constraints.js'

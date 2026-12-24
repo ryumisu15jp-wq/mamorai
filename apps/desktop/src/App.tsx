@@ -23,6 +23,7 @@ import { StaffRegister } from './features/staff/StaffRegister.js'
 import { StaffProfiles } from './features/staff/StaffProfiles.js'
 import { PcBoard } from './features/jyoban/PcBoard.js'
 import { PcApprovals } from './features/approvals/PcApprovals.js'
+import { PcShiftTable } from './features/shift/PcShiftTable.js'
 import { PcEduCourses } from './features/education/PcEduCourses.js'
 import { PcPoints } from './features/points/PcPoints.js'
 import { PcMembers } from './features/members/PcMembers.js'
@@ -54,7 +55,7 @@ import type { Session } from './features/auth/authTypes.js'
 type Tab =
   | 'opsdash' | 'companies' | 'contracts' | 'seccheck' | 'platnotice'
   | 'dashboard' | 'staffreg' | 'staffprofile'
-  | 'leaveapprove' | 'trmanage' | 'jyoban' | 'board' | 'sitetoday' | 'approvals' | 'roles' | 'members' | 'points' | 'educontent'
+  | 'leaveapprove' | 'trmanage' | 'jyoban' | 'board' | 'sitetoday' | 'approvals' | 'roles' | 'members' | 'points' | 'educontent' | 'shifttable'
   | 'sreport' | 'report' | 'output' | 'month' | 'list' | 'import' | 'risk'
   | 'shift' | 'assign' | 'placement' | 'ai' | 'labor' | 'leave' | 'trapply'
   | 'constraint' | 'template' | 'education' | 'edudocs' | 'notify'
@@ -73,6 +74,7 @@ const TABS: { key: Tab; label: string; cap: Capability }[] = [
   { key: 'approvals', label: '申請・訂正の承認', cap: 'correction_approval' },
   { key: 'roles', label: '権限ロール設定', cap: 'role_management' },
   { key: 'points', label: 'ポイント付与', cap: 'point_grant' },
+  { key: 'shifttable', label: 'シフト管理表', cap: 'shift_table' },
   { key: 'educontent', label: '社内教育（動画・テスト）', cap: 'edu_content' },
   { key: 'members', label: '社員の追加', cap: 'member_management' },
   // 会社
@@ -142,7 +144,7 @@ export function App({ session, onLogout }: { session?: Session; onLogout?: () =>
   const roleLabel: Record<string, string> = ROLE_LABEL
   const allow = (t: Tab): boolean => tabs.some((x) => x.key === t)
   const GROUP: Partial<Record<Tab, string>> = {
-    board: '毎日の運用', sitetoday: '毎日の運用', approvals: '毎日の運用', staffprofile: '毎日の運用', staffreg: '毎日の運用', leaveapprove: '毎日の運用', points: '毎日の運用', educontent: '毎日の運用',
+    board: '毎日の運用', sitetoday: '毎日の運用', approvals: '毎日の運用', staffprofile: '毎日の運用', staffreg: '毎日の運用', leaveapprove: '毎日の運用', points: '毎日の運用', educontent: '毎日の運用', shifttable: '毎日の運用',
     jyoban: '管理設定', roles: '管理設定', members: '管理設定', opsdash: '運営', companies: '運営', contracts: '運営', seccheck: '運営', platnotice: '運営',
   }
   const navGroups: NavGroup[] = useMemo(() => {
@@ -196,6 +198,7 @@ export function App({ session, onLogout }: { session?: Session; onLogout?: () =>
         {tab === 'trmanage' && allow('trmanage') && <TrainingManage />}
         {tab === 'jyoban' && allow('jyoban') && <JyobanSettings />}
         {tab === 'roles' && allow('roles') && <PcRoles />}
+        {tab === 'shifttable' && allow('shifttable') && <PcShiftTable />}
         {tab === 'educontent' && allow('educontent') && <PcEduCourses />}
         {tab === 'points' && allow('points') && <PcPoints />}
         {tab === 'members' && allow('members') && <PcMembers isAdmin={role === 'company_admin'} />}
