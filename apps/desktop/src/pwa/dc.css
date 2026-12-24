@@ -137,3 +137,16 @@ textarea.dc-input{padding:10px 12px;min-height:88px;resize:vertical}
 .dc-actions .dc-btn{flex:1}
 .dc-btn-ghost{min-height:56px;padding:0 16px;border-radius:var(--mm-r-btn);border:1px solid var(--mm-line-2);background:#fff;font-family:inherit;font-size:15px;font-weight:700;color:var(--mm-ink)}
 @media (prefers-reduced-motion:no-preference){.dc-ib,.dc-btn,.dc-d{transition:background .12s}}
+
+/* カレンダー: 記録・予定／希望の切替、予定の記号、希望の色 */
+.dc-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--mm-line);border-radius:12px;padding:3px;margin-bottom:8px}
+.dc-seg button{border:0;background:none;border-radius:10px;padding:10px 4px;font:inherit;font-size:13px;font-weight:700;color:var(--mm-sub);cursor:pointer}
+.dc-seg button[aria-selected="true"]{background:#fff;color:var(--mm-ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.dc-d{height:46px}
+.dc-d .dc-sk{font-style:normal;font-size:10px;font-weight:700;line-height:1;color:var(--mm-sub);min-height:10px}
+.dc-d[aria-pressed="true"] .dc-sk{color:#fff}
+.dc-d.hp-可{background:var(--mm-ok-bg,#E6F6EC)}.dc-d.hp-夜{background:#E8EAFB}.dc-d.hp-休{background:#FDE9E9}
+.dc-d.hp-可 .dc-sk{color:var(--mm-ok)}.dc-d.hp-夜 .dc-sk{color:#4b50c8}.dc-d.hp-休 .dc-sk{color:var(--mm-danger)}
+.dc-d.locked{opacity:.45}
+.dc-note-l{display:grid;gap:4px;font-size:12px;color:var(--mm-sub);margin:8px 0}
+.dc-note-i{padding:10px;border:1px solid var(--mm-line);border-radius:10px;font:inherit;font-size:14px}

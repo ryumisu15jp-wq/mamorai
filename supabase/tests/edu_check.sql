@@ -56,11 +56,11 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-0000-0000-0000-000000000004', false);
 do $$ declare id1 uuid; j jsonb; begin
   id1 := company_edu_save_course(null, '食品衛生の基本', '新人向け', '手洗いの基本', current_date + 30, false,
-    '[{"title":"手洗いの基本","video_url":"https://example.com/v/1.mp4","minutes":5,"pass_score":80,"questions":[
+    '[{"title":"手洗いの基本","video_url":"https://example.com/v/1.mp4","minutes":5,"duration_sec":5,"pass_score":80,"questions":[
         {"q":"手洗いのタイミングは？","choices":["作業前・トイレの後","休憩に入る前だけ"],"answer":0},
         {"q":"洗う時間は？","choices":["5秒","30秒"],"answer":1},
         {"q":"拭くのは？","choices":["使い捨てペーパー","自分の服"],"answer":0}]},
-      {"title":"まとめ（テストなし）","video_url":"https://example.com/v/2.mp4","minutes":3,"questions":[]}]'::jsonb);
+      {"title":"まとめ（テストなし）","video_url":"https://example.com/v/2.mp4","minutes":3,"duration_sec":5,"questions":[]}]'::jsonb);
   insert into t_v values ('course', id1::text);
   j := company_edu_courses();
   insert into t_r values (1,'教育部は、コースと単元（動画・問題）を作れる', id1 is not null and (j->>'can_edit')::boolean and jsonb_array_length(j->'courses'->0->'lessons') = 2, j::text);
@@ -108,12 +108,12 @@ do $$ declare j jsonb; ok boolean := false; r jsonb; begin
   insert into t_r values (8,'単元の問題に、正解は含まれない', jsonb_array_length(j->'questions') = 3 and not (j::text like '%answer%'), j::text);
   begin perform worker_edu_submit((select v from t_v where k='dev1'), (select v::uuid from t_v where k='l1'), '[0,1,0]'::jsonb); exception when others then ok := sqlerrm like '%動画を最後まで%'; end;
   insert into t_r values (9,'動画を見る前は、テストを受けられない', ok, null);
-  perform worker_edu_progress((select v from t_v where k='dev1'), (select v::uuid from t_v where k='l1'), 95);
+  perform worker_edu_beat((select v from t_v where k='dev1'), (select v::uuid from t_v where k='l1'), 5, true);
   r := worker_edu_submit((select v from t_v where k='dev1'), (select v::uuid from t_v where k='l1'), '[0,0,1]'::jsonb);
   insert into t_r values (10,'不合格（1/3）は、完了にならず、間違えた問題が分かる', not (r->>'passed')::boolean and (r->>'score')::int = 1 and r->'wrong' = '[1,2]'::jsonb, r::text);
   r := worker_edu_submit((select v from t_v where k='dev1'), (select v::uuid from t_v where k='l1'), '[0,1,0]'::jsonb);
   insert into t_r values (11,'合格（3/3）で、単元が完了になる', (r->>'passed')::boolean and (worker_edu_courses((select v from t_v where k='dev1'))->0->'lessons'->0->>'passed')::boolean, r::text);
-  r := worker_edu_progress((select v from t_v where k='dev1'), (select v::uuid from t_v where k='l2'), 100);
+  r := worker_edu_beat((select v from t_v where k='dev1'), (select v::uuid from t_v where k='l2'), 5, true);
   insert into t_r values (12,'テストのない単元は、動画を見終えたら完了になる', (r->>'passed')::boolean, r::text);
 end $$;
 do $$ declare j jsonb; ok boolean := false; begin

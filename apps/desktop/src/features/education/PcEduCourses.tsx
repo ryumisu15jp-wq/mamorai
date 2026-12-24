@@ -1,11 +1,14 @@
 // [管理コンソール] 社内教育（動画研修＋理解度テスト）。コース・単元（動画のURL・分数・合格点・問題）を作り、公開し、受講の記録を見る。
 //   動画は、https のURL（会社が用意した動画ファイルや、限定公開の動画）を入れる。問題の正解は、勤務員には渡らない（採点はDB）。
 import { useCallback, useEffect, useState } from 'react'
-import { loadCourses, saveCourse, loadRecords, emptyCourse, emptyLesson, emptyQuestion, type EduCourse, type EduLesson, type EduQuestion, type EduRecord } from './eduApi.js'
+import { videoSourceOf } from '../../pwa/education/videoSource.js'
+import { loadCourses, saveCourse, loadRecords, probeDuration, uploadVideo, emptyCourse, emptyLesson, emptyQuestion, type EduCourse, type EduLesson, type EduQuestion, type EduRecord } from './eduApi.js'
 
 export function PcEduCourses(): JSX.Element {
   const [courses, setCourses] = useState<EduCourse[]>([])
   const [canEdit, setCanEdit] = useState(false)
+  const [companyId, setCompanyId] = useState('')
+  const [upBusy, setUpBusy] = useState<number | null>(null)
   const [sel, setSel] = useState<number>(-1)       // -1: 新規
   const [draft, setDraft] = useState<EduCourse | null>(null)
   const [records, setRecords] = useState<EduRecord[]>([])
@@ -16,7 +19,7 @@ export function PcEduCourses(): JSX.Element {
 
   const load = useCallback((keepId?: string) => {
     loadCourses().then((r) => {
-      setCourses(r.courses); setCanEdit(r.canEdit); setErr(null)
+      setCourses(r.courses); setCanEdit(r.canEdit); setCompanyId(r.companyId); setErr(null)
       const i = keepId !== undefined ? r.courses.findIndex((c) => c.id === keepId) : -1
       if (keepId !== undefined && i >= 0) { setSel(i); setDraft(structuredClone(r.courses[i]!)) }
     }).catch((e: Error) => setErr(e.message))
@@ -32,8 +35,25 @@ export function PcEduCourses(): JSX.Element {
   const editLesson = (li: number, f: (l: EduLesson) => EduLesson): void => edit((c) => ({ ...c, lessons: c.lessons.map((l, i) => (i === li ? f(l) : l)) }))
   const editQ = (li: number, qi: number, f: (q: EduQuestion) => EduQuestion): void => editLesson(li, (l) => ({ ...l, questions: l.questions.map((q, i) => (i === qi ? f(q) : q)) }))
 
+  const upload = (li: number, file: File | undefined): void => {
+    if (file === undefined) return
+    setUpBusy(li); setMsg(null)
+    uploadVideo(companyId, file)
+      .then((r) => editLesson(li, (x) => ({ ...x, videoUrl: r.url, durationSec: r.durationSec, minutes: Math.max(1, Math.ceil((r.durationSec ?? 60) / 60)) })))
+      .catch((e: Error) => setMsg(e.message))
+      .finally(() => setUpBusy(null))
+  }
+  // 動画のURLを手で入れたとき: 長さをメタデータから読む（読めなければ、分数から決める）
+  const urlChanged = (li: number, url: string): void => {
+    editLesson(li, (x) => ({ ...x, videoUrl: url, durationSec: url.trim() === '' ? null : x.durationSec }))
+    if (/^https:\/\/\S+$/.test(url.trim())) void probeDuration(url.trim()).then((d) => { if (d !== null) editLesson(li, (x) => (x.videoUrl === url ? { ...x, durationSec: d, minutes: Math.max(1, Math.ceil(d / 60)) } : x)) })
+  }
   const save = (): void => {
     if (draft === null) return
+    const bad = draft.lessons.findIndex((l) => l.videoUrl.trim() !== '' && videoSourceOf(l.videoUrl).kind !== 'direct')
+    if (bad >= 0) { setMsg(`単元${bad + 1}: YouTube などの埋め込みは、視聴の完了を記録できません。動画ファイルをアップロードするか、動画ファイル（mp4）のURLを入れてください`); return }
+    const noLen = draft.lessons.findIndex((l) => l.videoUrl.trim() !== '' && l.durationSec === null)
+    if (noLen >= 0) { setMsg(`単元${noLen + 1}: 動画の長さを読み取れていません。少し待ってからもう一度保存するか、動画ファイルをアップロードし直してください`); return }
     setBusy(true); setMsg(null)
     saveCourse(draft)
       .then((id) => { setMsg('保存しました'); setDirty(false); load(id) })
@@ -77,9 +97,14 @@ export function PcEduCourses(): JSX.Element {
                 <fieldset key={li} className="edu-lesson">
                   <legend>単元 {li + 1}</legend>
                   <label>単元名<input type="text" value={l.title} maxLength={80} disabled={!canEdit} onChange={(e) => editLesson(li, (x) => ({ ...x, title: e.target.value }))} /></label>
-                  <label>動画のURL（https://…。YouTube・Vimeo・Googleドライブの共有リンク、または mp4 などの動画ファイルのURL。空なら動画なし）<input type="url" value={l.videoUrl} disabled={!canEdit} onChange={(e) => editLesson(li, (x) => ({ ...x, videoUrl: e.target.value }))} placeholder="https://" /></label>
+                  <label>動画ファイル（mp4・webm・mov、500MBまで）
+                    <input type="file" accept="video/mp4,video/webm,video/quicktime" disabled={!canEdit || upBusy !== null} onChange={(e) => { upload(li, e.target.files?.[0]); e.target.value = '' }} />
+                  </label>
+                  {upBusy === li && <p className="muted" role="status">アップロード中です。閉じずにお待ちください…</p>}
+                  <label>または、動画ファイルのURL（https://…mp4）。空なら動画なし<input type="url" value={l.videoUrl} disabled={!canEdit} onChange={(e) => urlChanged(li, e.target.value)} placeholder="https://" /></label>
+                  {l.videoUrl !== '' && <p className="muted">{l.durationSec !== null ? `動画の長さ ${Math.floor(l.durationSec / 60)}分${String(l.durationSec % 60).padStart(2, '0')}秒。勤務員が最後まで見るまで、視聴完了になりません。` : '動画の長さを読み取り中です…'}</p>}
                   <div className="edu-row2">
-                    <label>動画の長さ（分）<input type="number" min={1} max={600} value={l.minutes} disabled={!canEdit} onChange={(e) => editLesson(li, (x) => ({ ...x, minutes: Number(e.target.value) }))} /></label>
+                    <label>動画の長さ（分・自動）<input type="number" min={1} max={600} value={l.minutes} disabled={!canEdit || l.durationSec !== null} onChange={(e) => editLesson(li, (x) => ({ ...x, minutes: Number(e.target.value) }))} /></label>
                     <label>合格点（%）<input type="number" min={1} max={100} value={l.passScore} disabled={!canEdit} onChange={(e) => editLesson(li, (x) => ({ ...x, passScore: Number(e.target.value) }))} /></label>
                   </div>
                   {l.questions.map((q, qi) => (

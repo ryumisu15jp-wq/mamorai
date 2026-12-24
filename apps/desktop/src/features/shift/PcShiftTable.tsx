@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { applyHopesToGrid, monthDays, patternHours, summarizeShiftTable, type ShiftPattern } from '@mamorai/input-core'
 import { listSites, type JyobanSite } from '../jyoban/jyobanApi.js'
-import { loadShiftTable, saveShiftTable, savePatterns, type ShiftTableData } from './shiftTableApi.js'
+import { loadShiftTable, saveShiftTable, savePatterns, setPublished, type ShiftTableData } from './shiftTableApi.js'
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土']
 const jstMonth = (): string => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 7)
@@ -73,6 +73,14 @@ export function PcShiftTable(): JSX.Element {
     savePatterns(editPat).then(() => { setEditPat(null); load(); setMsg('勤務区分を保存しました') }).catch((e: Error) => setMsg(e.message)).finally(() => setBusy(false))
   }
   const hopeCount = data?.hopes.length ?? 0
+  const togglePublish = (): void => {
+    if (data === null) return
+    if (dirty) { setMsg('先に「保存する」を押してください'); return }
+    const next = !data.published
+    if (next && !window.confirm('この月の勤務表を、勤務員のアプリに公開します。よろしいですか？（公開後の修正は、すぐ勤務員に見えます）')) return
+    setBusy(true); setMsg(null)
+    setPublished(siteId, ym, next).then(() => { setData({ ...data, published: next }); setMsg(next ? '勤務員に公開しました' : '公開を取り下げました') }).catch((e: Error) => setMsg(e.message)).finally(() => setBusy(false))
+  }
 
   return (
     <div className="page">
@@ -145,13 +153,15 @@ export function PcShiftTable(): JSX.Element {
             <div className="card-h">
               <h2>{sites.find((s) => s.id === siteId)?.name ?? ''}</h2>
               <span className="muted">{data.staff.length}名 ／ 提出された希望 {hopeCount}名分</span>
+              <span className={data.published ? 'chip h-ok' : 'chip'}>{data.published ? '勤務員に公開中' : '未公開（勤務員には見えません）'}</span>
               {dirty && <span className="muted">● 未保存の変更</span>}
               {canEdit && <span className="row-actions" style={{ marginLeft: 'auto' }}>
                 <button type="button" className="btn btn-secondary" onClick={applyHopes} disabled={hopeCount === 0}>勤務員の希望を反映</button>
+                <button type="button" className="btn" onClick={togglePublish} disabled={busy}>{data.published ? '公開を取り下げる' : '勤務員に公開する'}</button>
                 <button type="button" className="btn btn-primary" onClick={save} disabled={busy || !dirty}>{busy ? '保存中…' : '保存する'}</button>
               </span>}
             </div>
-            {msg !== null && <p className={msg.startsWith('保存しました') || msg.startsWith('勤務') ? 'dc-note' : 'field-err'} role="status" style={{ padding: '0 16px' }}>{msg}</p>}
+            {msg !== null && <p className={msg.startsWith('保存しました') || msg.startsWith('勤務') || msg.startsWith('公開') ? 'dc-note' : 'field-err'} role="status" style={{ padding: '0 16px' }}>{msg}</p>}
             <div className="card-b" style={{ padding: 0 }}>
               {data.staff.length === 0 ? <p className="muted" style={{ padding: 16 }}>この現場に所属する勤務員がいません。勤務員の登録で、担当現場を設定してください。</p> : (
                 <div className="sm-scroll">

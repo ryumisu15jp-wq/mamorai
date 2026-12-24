@@ -4,7 +4,7 @@ import { workerRpc } from '../../shared/secureRpc.js'
 
 export interface LessonRow { id: string; title: string; minutes: number; hasTest: boolean; percent: number; videoDone: boolean; passed: boolean; bestScore: number | null; total: number | null }
 export interface CourseRow { id: string; title: string; kind: string; description: string | null; dueOn: string | null; lessons: LessonRow[] }
-export interface LessonDetail { id: string; title: string; videoUrl: string | null; minutes: number; passScore: number; percent: number; videoDone: boolean; passed: boolean; questions: { q: string; choices: string[] }[] }
+export interface LessonDetail { id: string; title: string; videoUrl: string | null; minutes: number; durationSec: number | null; watchedSec: number; passScore: number; percent: number; videoDone: boolean; passed: boolean; questions: { q: string; choices: string[] }[] }
 export interface SubmitResult { score: number; total: number; passed: boolean; passScore: number; wrong: number[] }
 
 export async function loadCourses(): Promise<CourseRow[]> {
@@ -16,13 +16,15 @@ export async function loadCourses(): Promise<CourseRow[]> {
 }
 
 export async function loadLesson(id: string): Promise<LessonDetail> {
-  const l = await workerRpc<{ id: string; title: string; video_url: string | null; minutes: number; pass_score: number; percent: number; video_done: boolean; passed: boolean; questions: { q: string; choices: string[] }[] }>('worker_edu_lesson', { p_lesson: id })
-  return { id: l.id, title: l.title, videoUrl: l.video_url, minutes: l.minutes, passScore: l.pass_score, percent: l.percent, videoDone: l.video_done, passed: l.passed, questions: l.questions }
+  const l = await workerRpc<{ id: string; title: string; video_url: string | null; minutes: number; duration_sec: number | null; watched_sec: number; pass_score: number; percent: number; video_done: boolean; passed: boolean; questions: { q: string; choices: string[] }[] }>('worker_edu_lesson', { p_lesson: id })
+  return { id: l.id, title: l.title, videoUrl: l.video_url, minutes: l.minutes, durationSec: l.duration_sec, watchedSec: l.watched_sec, passScore: l.pass_score, percent: l.percent, videoDone: l.video_done, passed: l.passed, questions: l.questions }
 }
 
-export async function reportProgress(id: string, percent: number, done = false): Promise<{ videoDone: boolean; passed: boolean }> {
-  const r = await workerRpc<{ video_done: boolean; passed: boolean }>('worker_edu_progress', { p_lesson: id, p_percent: Math.max(0, Math.min(100, Math.round(percent))), p_done: done })
-  return { videoDone: r.video_done, passed: r.passed }
+/** 視聴の記録。delta=前回から再生した秒数。ended=最後まで再生した。サーバーが実時間で上限をかけ、長さの95%以上＋最後まで再生で視聴完了にする。 */
+export async function reportBeat(id: string, delta: number, ended: boolean, duration: number | null): Promise<{ videoDone: boolean; passed: boolean; watchedSec: number; requiredSec: number }> {
+  const r = await workerRpc<{ video_done: boolean; passed: boolean; watched_sec: number; required_sec: number }>('worker_edu_beat', {
+    p_lesson: id, p_delta_sec: Math.max(0, Math.min(30, Math.floor(delta))), p_ended: ended, p_duration_sec: duration !== null && Number.isFinite(duration) ? Math.round(duration) : null })
+  return { videoDone: r.video_done, passed: r.passed, watchedSec: r.watched_sec, requiredSec: r.required_sec }
 }
 
 export async function submitTest(id: string, answers: number[]): Promise<SubmitResult> {
