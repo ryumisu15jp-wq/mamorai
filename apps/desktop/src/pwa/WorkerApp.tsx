@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { signInStaff, changeStaffPin, type Staff } from './staff.js'
 import { isSupabaseConfigured } from '../lib/supabaseClient.js'
 import { APP_VERSION } from '../version.js'
-import { ShiftHope } from './screens/ShiftHope.js'
 import { TrainingApplyPwa } from './screens/TrainingApplyPwa.js'
 import { Notices } from './screens/Notices.js'
 import { JyobanTab } from './jyoban/JyobanTab.js'
@@ -86,16 +85,15 @@ const TABS: TabDef[] = [
 ]
 const MENU: MenuItem[] = [
   { key: 'home', label: '上下番', icon: 'home' },
-  { key: 'cal', label: '勤怠カレンダー', icon: 'calendar' },
+  { key: 'cal', label: 'カレンダー（勤務・希望）', icon: 'calendar' },
   { key: 'req', label: '申請（訂正・休暇）', icon: 'request' },
   { key: 'point', label: 'ポイント', icon: 'point' },
   { key: 'share', label: '業務共有・お知らせ', icon: 'share' },
-  { key: 'hope', label: 'シフト希望', icon: 'shift' },
   { key: 'learn', label: '社内教育（動画・テスト）', icon: 'edu' },
   { key: 'training', label: '講習会の申込', icon: 'edu' },
   { key: 'settings', label: '設定', icon: 'settings' },
 ]
-const TITLE: Record<Page, string> = { home: '上下番', cal: '勤怠カレンダー', req: '申請', share: 'お知らせ', settings: '設定', hope: 'シフト希望', training: '講習会の申込', learn: '社内教育', point: 'ポイント' }
+const TITLE: Record<Page, string> = { home: '上下番', cal: 'カレンダー', req: '申請', share: 'お知らせ', settings: '設定', training: '講習会の申込', learn: '社内教育', point: 'ポイント' }
 
 /**
  * qrToken: 現場QR（/app/r/<トークン>）から開いたときの現場。
@@ -149,13 +147,12 @@ export function WorkerApp({ qrToken }: { qrToken?: string } = {}): JSX.Element {
       <AppHeader title={TITLE[page]} home={page === 'home'} onMenu={() => setMenu(true)} onBell={() => go('share')} />
       <main className="pwa-main">
         {page === 'home' && <JyobanTab deviceError={deviceError} staffName={staff.name} />}
-        {page === 'cal' && <CalendarScreen onRequest={(d) => { setReqDate(d); go('req') }} />}
+        {page === 'cal' && <CalendarScreen staff={staff} site={site} onRequest={(d) => { setReqDate(d); go('req') }} />}
         {page === 'req' && <RequestsScreen staff={staff} site={site} openCorrection={reqDate} />}
         {page === 'settings' && <Settings staff={staff} onBack={() => go('home')} onLogout={logout} />}
         {page === 'learn' && <EduScreen />}
         {page === 'point' && <PointsScreen />}
         {page === 'share' && <Notices />}
-        {page === 'hope' && <ShiftHope staff={staff} site={site} />}
         {page === 'training' && <TrainingApplyPwa staff={staff} />}
       </main>
       {showTabs && <TabBar tabs={TABS} active={page} onPick={go} />}

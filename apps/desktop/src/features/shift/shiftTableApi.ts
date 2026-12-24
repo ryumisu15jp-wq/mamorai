@@ -4,6 +4,7 @@ import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient.js'
 
 export interface ShiftTableData {
   canEdit: boolean
+  published: boolean
   patterns: ShiftPattern[]
   staff: { no: string; name: string }[]
   grid: Record<string, string[]>
@@ -21,9 +22,9 @@ interface PatternRow { key: string; label: string; start: string; end: string; b
 const fromRow = (p: PatternRow): ShiftPattern => ({ key: p.key, label: p.label, start: p.start, end: p.end, breakMin: p.break_min, working: p.working })
 
 export async function loadShiftTable(siteId: string, ym: string): Promise<ShiftTableData> {
-  const j = await rpc<{ can_edit: boolean; patterns: PatternRow[]; staff: { no: string; name: string }[]; grid: Record<string, string[]>; hopes: { staff_no: string; days: Record<string, string>; note: string | null }[] }>(
+  const j = await rpc<{ can_edit: boolean; published: boolean; patterns: PatternRow[]; staff: { no: string; name: string }[]; grid: Record<string, string[]>; hopes: { staff_no: string; days: Record<string, string>; note: string | null }[] }>(
     'company_shift_load', { p_site: siteId, p_ym: ym })
-  return { canEdit: j.can_edit, patterns: j.patterns.map(fromRow), staff: j.staff, grid: j.grid, hopes: j.hopes.map((h) => ({ staffNo: h.staff_no, days: h.days, note: h.note })) }
+  return { canEdit: j.can_edit, published: j.published, patterns: j.patterns.map(fromRow), staff: j.staff, grid: j.grid, hopes: j.hopes.map((h) => ({ staffNo: h.staff_no, days: h.days, note: h.note })) }
 }
 
 export async function saveShiftTable(siteId: string, ym: string, grid: Record<string, string[]>): Promise<void> {
@@ -32,4 +33,8 @@ export async function saveShiftTable(siteId: string, ym: string, grid: Record<st
 
 export async function savePatterns(patterns: ShiftPattern[]): Promise<void> {
   await rpc('company_shift_set_patterns', { p_patterns: patterns.map((p) => ({ key: p.key, label: p.label, start: p.start, end: p.end, break_min: p.breakMin, working: p.working })) })
+}
+
+export async function setPublished(siteId: string, ym: string, published: boolean): Promise<void> {
+  await rpc('company_shift_set_published', { p_site: siteId, p_ym: ym, p_published: published })
 }
