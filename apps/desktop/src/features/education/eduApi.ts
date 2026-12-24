@@ -60,7 +60,34 @@ export function probeDuration(src: string): Promise<number | null> {
   })
 }
 
-/** 動画ファイルを Storage（公開バケット edu-videos / 会社のフォルダ）に上げて、URLと長さを返す。 */
+function apiBase(): string {
+  const e = import.meta.env as Record<string, string | undefined>
+  return (e.VITE_API_BASE ?? e.VITE_SHIFT_API_BASE ?? '').replace(/\/+$/, '')
+}
+
+/** サーバー（/api/edu-video）が発行した一時URLで、S3互換ストレージ（使えるねっと など）に直接アップロードする。保存先が未設定なら null（Supabase Storage に切り替える）。 */
+async function uploadViaServer(file: File): Promise<string | null> {
+  const base = apiBase()
+  if (base === '') return null
+  const { data } = await getSupabase()!.auth.getSession()
+  const token = data.session?.access_token
+  if (token === undefined) throw new Error('ログインの有効期限が切れています。もう一度ログインしてください')
+  let res: Response
+  try {
+    res = await fetch(`${base}/api/edu-video/upload-url`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ contentType: file.type, size: file.size }) })
+  } catch { return null }   // サーバーに届かないときは、Supabase Storage に切り替える
+  if (res.status === 503) return null
+  const j = (await res.json().catch(() => ({}))) as { error?: string; uploadUrl?: string; publicUrl?: string }
+  if (!res.ok || j.uploadUrl === undefined || j.publicUrl === undefined) throw new Error(j.error ?? '動画の保存先を用意できませんでした')
+  let put: Response
+  try { put = await fetch(j.uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file }) } catch {
+    throw new Error('保存先に送れませんでした。保存先の CORS 設定で、このサイトからの PUT を許可してください')
+  }
+  if (!put.ok) throw new Error(`保存先に送れませんでした（${put.status}）`)
+  return j.publicUrl
+}
+
+/** 動画ファイルを保存先（S3互換ストレージ。未設定なら Supabase Storage の公開バケット edu-videos / 会社のフォルダ）に上げて、URLと長さを返す。 */
 export async function uploadVideo(companyId: string, file: File): Promise<{ url: string; durationSec: number | null }> {
   if (!isSupabaseConfigured()) throw new Error('動画のアップロードは、本番（データベースにつないだ状態）で使えます')
   if (!VIDEO_TYPES.includes(file.type)) throw new Error('動画は、mp4・webm・mov のファイルを選んでください')
@@ -69,6 +96,8 @@ export async function uploadVideo(companyId: string, file: File): Promise<{ url:
   const durationSec = await probeDuration(objectUrl); URL.revokeObjectURL(objectUrl)
   if (durationSec === null) throw new Error('動画の長さを読み取れませんでした。別の形式（mp4）で書き出してください')
   if (durationSec < 5) throw new Error('動画は5秒以上にしてください')
+  const viaServer = await uploadViaServer(file)
+  if (viaServer !== null) return { url: viaServer, durationSec }
   const ext = file.type === 'video/webm' ? 'webm' : file.type === 'video/quicktime' ? 'mov' : 'mp4'
   const path = `${companyId}/${crypto.randomUUID()}.${ext}`
   const sb = getSupabase()!
