@@ -6,6 +6,7 @@ import { createRiskRouter } from './routes/risk.js'
 import { createShiftOptimizeRouter } from './routes/shift-optimize.js'
 import { createJyobanCallsRouter } from './routes/jyoban-calls.js'
 import { createMembersRouter } from './routes/members.js'
+import { createEduVideoRouter } from './routes/eduVideo.js'
 
 const PORT = Number(process.env.PORT ?? 3001)
 // 開発用に許可オリジンを限定（Vite dev サーバ）。本番は環境変数で上書きする。
@@ -27,6 +28,8 @@ export function createApp(): Express {
   app.use('/api/jobs/jyoban-calls', createJyobanCallsRouter())
   // /api/members は、本部・本社が社員のアカウントを作る（service_role はこの層のみ。Bearer＝ログイン中のアクセストークン）。
   app.use('/api/members', createMembersRouter())
+  // /api/edu-video は、社内教育の動画をS3互換ストレージへ直接アップロードするための一時URLを返す（鍵はこの層のみ）。
+  app.use('/api/edu-video', createEduVideoRouter())
   return app
 }
 
