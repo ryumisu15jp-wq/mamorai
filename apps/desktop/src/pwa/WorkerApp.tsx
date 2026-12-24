@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { signInStaff, changeStaffPin, type Staff } from './staff.js'
 import { isSupabaseConfigured } from '../lib/supabaseClient.js'
 import { APP_VERSION } from '../version.js'
-import { TrainingApplyPwa } from './screens/TrainingApplyPwa.js'
 import { Notices } from './screens/Notices.js'
 import { JyobanTab } from './jyoban/JyobanTab.js'
 import { ensureLoginDevice, saveDevice, loadDevice, registerDevice, fetchContext, rememberSite, pruneStaleSites } from './jyoban/reportApi.js'
@@ -89,8 +88,7 @@ const MENU: MenuItem[] = [
   { key: 'req', label: '申請（訂正・休暇）', icon: 'request' },
   { key: 'point', label: 'ポイント', icon: 'point' },
   { key: 'share', label: '業務共有・お知らせ', icon: 'share' },
-  { key: 'learn', label: '社内教育（動画・テスト）', icon: 'edu' },
-  { key: 'training', label: '講習会の申込', icon: 'edu' },
+  { key: 'learn', label: '社内教育（動画・テスト・申込）', icon: 'edu' },
   { key: 'settings', label: '設定', icon: 'settings' },
 ]
 const TITLE: Record<Page, string> = { home: '上下番', cal: 'カレンダー', req: '申請', share: 'お知らせ', settings: '設定', training: '講習会の申込', learn: '社内教育', point: 'ポイント' }
@@ -150,10 +148,10 @@ export function WorkerApp({ qrToken }: { qrToken?: string } = {}): JSX.Element {
         {page === 'cal' && <CalendarScreen staff={staff} site={site} onRequest={(d) => { setReqDate(d); go('req') }} />}
         {page === 'req' && <RequestsScreen staff={staff} site={site} openCorrection={reqDate} />}
         {page === 'settings' && <Settings staff={staff} onBack={() => go('home')} onLogout={logout} />}
-        {page === 'learn' && <EduScreen />}
+        {page === 'learn' && <EduScreen staff={staff} />}
         {page === 'point' && <PointsScreen />}
         {page === 'share' && <Notices />}
-        {page === 'training' && <TrainingApplyPwa staff={staff} />}
+        {page === 'training' && <EduScreen staff={staff} start="apply" />}
       </main>
       {showTabs && <TabBar tabs={TABS} active={page} onPick={go} />}
       {menu && <Drawer items={MENU} active={page} name={staff.name} sub={`No.${staff.no}${site ? ` ・ ${site}` : ''}`} onPick={go} onClose={() => setMenu(false)} onLogout={logout} />}

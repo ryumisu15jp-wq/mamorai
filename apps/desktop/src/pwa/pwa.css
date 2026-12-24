@@ -142,13 +142,3 @@ input,select{font:inherit}
 .pt-expired{opacity:.55}
 
 /* 社内教育（動画・テスト） */
-.edu-video{width:100%;border-radius:12px;background:#000;max-height:60vh}
-.edu-bar{height:8px;border-radius:4px;background:#E6EAF0;overflow:hidden;margin:8px 0 4px}
-.edu-bar span{display:block;height:100%;background:#3B6DF6}
-.edu-done{color:#0a7a3d;font-weight:700}
-.edu-q{border:none;padding:0;margin:12px 0;display:grid;gap:6px}
-.edu-q legend{font-weight:700;margin-bottom:6px}
-.edu-opt{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
-.edu-opt.is-on{border-color:#3B6DF6;background:#EEF3FF}
-.edu-embed{display:grid;gap:10px}
-.edu-frame{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
